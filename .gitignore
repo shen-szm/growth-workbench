@@ -1,0 +1,7 @@
+# Only explicitly reviewed site assets should be staged.
+*
+!/.gitignore
+!/index.html
+!/learning.js
+!/wheel.html
+!/wheel-demo.mp4

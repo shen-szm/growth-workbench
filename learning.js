@@ -32,7 +32,7 @@ const scoreModes=[
  [['情感共鸣',1.5],['社会共振',1.5],['钩子强度',1.5],['金句密度',1],['叙事性',1],['受众广度',1],['讽刺深度',1]]]
 function psychology(){
  const i=pickScience(),k='Psych'+i+'_',m=s['scMode'+i]===1?1:0
- app.innerHTML='<div class="title"><h1>心理学选题与复盘</h1>'+picker()+'</div><div class="why">选择一个首月档期，先在草稿中筛选新题。进入制作台前再确认替换。请先在旧工作台导出 JSON，再在此导入。导入仅保存在本浏览器，展开存档可查看原始字段。<br><button onclick="go(14)">打开旧资料 →</button><input aria-label="导入旧选题" type="file" accept=".json" onchange="importTopics(this)"><div id="archive"></div></div>'+
+ app.innerHTML='<div class="title"><h1>心理学选题与复盘</h1>'+picker()+'</div><div class="why">选择一个首月档期，先在草稿中筛选新题。进入制作台前再确认替换。请先在旧工作台导出 JSON，再在此导入。只导入选题、评分、预测和复盘等已知字段。不要导入配置或含密钥的文件。<br><button onclick="go(14)">打开旧资料 →</button><input aria-label="导入旧选题" type="file" accept=".json" onchange="importTopics(this)"><div id="archive"></div></div>'+
  '<div class="grid"><section class="card"><h2>01　从场景开始</h2><p>消费心理、职场博弈、社交判断、认知偏差、AI 信任。先写一个具体决定，补上可能推翻解释的情况。避免自行诊断。</p>'+
  scField(k+'Title','候选标题','为什么大家都想准时走，却没人先走？',1)+scField(k+'Case','案例与边界','设想两人都担心先离开会吃亏。列出两人选择下的四种结果，先检查收益排序，再判断是否符合囚徒困境。')+scField(k+'Proof','来源、反例和观众可以试的做法')+
  '<div class="title"><h2>02　七维打分</h2><select aria-label="评分版本" onchange="s.scMode'+i+'=this.selectedIndex;save();draw()"><option>心理科普稿</option><option '+(m?'selected':'')+'>旧版观点稿</option></select></div>'+
@@ -59,15 +59,27 @@ function useDraft(){
  Object.assign(s,{['scTitle'+i]:t,['scAlt'+i]:'',['scSource'+i]:s[k+'Proof']||'',['scAngle'+i]:s[k+'Case']??'两个同事互相观察对方是否下班。',['scText'+i]:'开场　'+t+'\n场景　'+(s[k+'Case']??'两个人都想先走，但都担心吃亏。')+'\n解释　核实机制和成立条件。\n反例　换一个条件再看。\n结尾　给出一个可执行建议。',['scPost'+i]:'',['scCustom'+i]:true})
  go(8)
 }
+function cleanTopic(t){
+ if(typeof t?.title!=='string')throw Error()
+ const basic=v=>['string','number','boolean'].includes(typeof v)
+ const pick=(obj,fields)=>Object.fromEntries(fields.split(' ').filter(k=>basic(obj?.[k])).map(k=>[k,obj[k]]))
+ const record=pick(t,'title source status createdAt category principle')
+ for(const [k,fields] of Object.entries({score:'ER SR HP QL NA AB SAT composite anchor',predict:'bucket mid bet time',publish:'platform time url fans',retro:'views completion likes comments saves shares actualBucket deviation reason lesson'})){
+  if(t[k])record[k]=pick(t[k],fields)
+ }
+ if(Array.isArray(t.predict?.probs))record.predict.probs=t.predict.probs.filter(Number.isFinite).slice(0,5)
+ return record
+}
 async function importTopics(el){
  try{
  const file=el.files[0];if(!file||file.size>3000000)throw Error()
  const {topics:items}=JSON.parse(await file.text())
  if(!Array.isArray(items)||!items.length||items.some(t=>typeof t?.title!=='string'))throw Error()
- const clean=items
+ const clean=items.map(cleanTopic)
+ if(hasCredential(clean))throw Error()
  if(s.scArchive&&!confirm('替换旧选题存档？现有制作记录不变。'))return
  s.scArchive=JSON.stringify(clean);save();archiveList()
- }catch{alert('请选择旧版导出的选题 JSON（3 MB 以内）。')}
+ }catch{alert('导入失败。请检查旧版选题 JSON（3 MB 以内），并移除密钥、密码或令牌。')}
 }
 function archiveList(){
  let items=[]
@@ -93,7 +105,7 @@ function attachFiles(input){
  if(!f.size||!(docs.includes(name)||/^video_work\/(scene_\d+\.png|voice_\d+\.(wav|txt)|clip_\d+\.mp4|original_ambient\.wav|(qc|reference)_contact\.jpg|(qc|ref)_frames\/f\d{3}\.jpg)$/.test(name)||/^[^/]+\.mp4$/i.test(name)&&f.size>10000))continue
  localFiles.set(name,URL.createObjectURL(f))
  }
- if(!localFiles.size)alert('未匹配到资料，请选择包含 video_work 的上一级目录。')
+ input.value='';if(!localFiles.size)alert('未匹配到资料，请选择包含 video_work 的上一级目录。')
  draw()
 }
 function fileView(name,title){
@@ -107,7 +119,7 @@ function fileView(name,title){
 async function readNote(el){
  const pre=el.querySelector('pre')
  if(!el.open||pre.textContent)return
- try{pre.textContent=await (await fetch(pre.dataset.url)).text()}catch{pre.textContent='请重新选择资料目录。'}
+ try{const text=await (await fetch(pre.dataset.url)).text();pre.textContent=hasCredential(text)?'可能含有凭据，已停止预览。':text}catch{pre.textContent='请重新选择资料目录。'}
 }
 function personal(){
  const rows=Array.from(localFiles.keys()).sort()
