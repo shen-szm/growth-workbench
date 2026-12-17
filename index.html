@@ -265,7 +265,7 @@ function organize(){
  if(tab===8){
   const box=app.querySelector('.grid .card'),fields=[...box.querySelectorAll('.sf')]
   const groups=[['选题与查证',0,4],['脚本与分镜',4,6],['发布文案',6,7]]
-  const sources=[...box.querySelectorAll('a')]
+  const sources=[...box.querySelectorAll('a')],hint=box.querySelector('p')
   const active=s['scCheck'+pickScience()+'_2']?2:s['scCheck'+pickScience()+'_1']?1:0
   box.replaceChildren()
   groups.forEach(([name,start,end],j)=>{
@@ -273,6 +273,7 @@ function organize(){
    panel.open=j===active
    panel.innerHTML='<summary>0'+(j+1)+'　'+name+'</summary>'
    if(!j)panel.append(...sources)
+   if(j===1&&hint)panel.append(hint)
    panel.append(...fields.slice(start,end));box.append(panel)
   })
   app.querySelector('aside h2').textContent='制作清单'
