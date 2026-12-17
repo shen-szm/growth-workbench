@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>车轮为什么倒转？ · 采样实验</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3efe7;color:#293f40;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1020px;margin:auto;padding:32px 20px}header,nav,label,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}header{border-bottom:1px solid #c9cec3;padding-bottom:16px}small{font:bold 12px monospace;letter-spacing:2px;color:#57726b}h1{font-size:clamp(26px,5vw,46px);letter-spacing:-1px;line-height:1.25;margin:14px 0 8px}p{margin:5px 0 18px}button{border:1px solid #bdc7c0;background:transparent;color:inherit;border-radius:30px;padding:10px 16px;font:inherit;cursor:pointer}button:hover,button.active,#play{background:#345955;color:white}article{display:grid;grid-template-columns:2fr 1fr;gap:18px}section,aside,footer{border-radius:24px;padding:24px;background:#fffcf5}section{background:#dfE7df}figure{margin:0;width:49%;text-align:center}canvas{display:block;width:100%;height:auto}figcaption{font-size:14px}b{display:block;font-size:clamp(15px,2vw,21px);font-variant-numeric:tabular-nums}figure+figure b,#explain{color:#984f39}nav{justify-content:center;margin-top:22px;flex-wrap:wrap}aside h3{margin:0 0 15px}output{font-weight:bold}input{accent-color:#436d62;width:100%;margin:10px 0 21px}aside button{font-size:13px;padding:7px 11px;margin:2px}footer{margin-top:18px}code{font-size:16px;display:block;background:#eeeae2;padding:12px;border-radius:10px;overflow-wrap:anywhere}footer p:last-child{margin-bottom:0}#explain{text-align:center;font-weight:bold;margin:20px 0 0}body.vertical main{max-width:480px}body.vertical article{display:block}body.vertical aside,body.vertical footer,body.vertical small{display:none}body.vertical header{justify-content:flex-end;border:0;padding:0}body.vertical main{padding:10px}body.vertical h1{font-size:26px}body.vertical section{padding:15px}body.vertical .row{flex-direction:column}body.vertical figure{display:flex;width:100%;align-items:center;justify-content:center}body.vertical canvas{width:55%;max-width:27vh}body.vertical nav{margin-top:12px}body.vertical #explain{margin-top:10px}
+@media(max-width:760px){article{display:block}aside{margin-top:14px}main{padding:16px 10px}section,aside,footer{padding:16px}button{padding:8px 11px;font-size:14px}figcaption{font-size:12px}small{font-size:10px}}
+</style>
+<main>
+<header><small>时 间 实 验 室　/　01</small><button id="mode">竖屏录制布局</button></header>
+<h1>车轮向前，怎么拍成了倒转？</h1>
+<p id="intro"></p>
+<article><section>
+<div class="row"><figure><canvas width="640" height="640" aria-label="带定位点的真实车轮"></canvas><figcaption>真实运动 · 红点辅助追踪<b id="actual"></b></figcaption></figure>
+<figure><canvas width="640" height="640" aria-label="摄像机采样的相同辐条车轮"></canvas><figcaption>相机画面 · 相同辐条<b id="seen"></b></figcaption></figure></div>
+<p id="explain"></p>
+<nav><button id="play">暂停</button><button id="slow">慢放 ×0.2</button><button id="step">下一帧 →</button></nav>
+</section>
+<aside><h3>改变拍摄条件</h3>
+<label for="speed">真实转速<output id="v"></output></label><input id="speed" type="range" min="0" max="5" step=".05" value="1.8">
+<label for="fps">相机帧率<output id="f"></output></label><input id="fps" type="range" min="8" max="60" value="24">
+<label for="count">相同辐条<output id="n"></output></label><input id="count" type="range" min="3" max="24" value="12">
+<div>试试三种画面</div>
+<button data-r="1.8">倒转</button><button data-r="2">静止</button><button data-r="2.2">正转</button>
+</aside></article>
+<footer><small>解 析　/　采 样 混 叠</small><h2>把最相近的辐条当成了同一根</h2>
+<p id="why"></p>
+<code>表观转速 = r − round(r × N / F) × F / N</code>
+<p id="math"></p>
+<p>r 为真实转速（圈/秒），N 为相同辐条数，F 为相机帧率（帧/秒）。顺时针为正，round 表示取最近整数。恰好半个辐条间距时，两种方向同样合理。</p>
+<p>这是理想瞬时采样模型，忽略运动模糊。真实运动也受屏幕刷新率限制，建议慢放或逐帧观察。左轮红点仅用来追踪真实角度，右轮移除标记以保留旋转对称性。竖屏布局可配合系统录屏使用。</p></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), wheels=[...document.querySelectorAll('canvas')];
+let r,F,N,t=0,playing=true,slow=false,last=performance.now();
+const fmt=x=>String(+x.toFixed(3)), tau=2*Math.PI;
+function draw(el,a,mark){
+ const c=el.getContext('2d');
+ c.save();c.clearRect(0,0,640,640);c.translate(320,320);
+ function ring(radius,width,color){c.beginPath();c.arc(0,0,radius,0,tau);c.lineWidth=width;c.strokeStyle=color;c.stroke()}
+ function dot(x,y,r,color){c.beginPath();c.arc(x,y,r,0,tau);c.fillStyle=color;c.fill()}
+ for(let j=0;j<60;j++){c.save();c.rotate(tau*j/60);c.fillStyle='#8b9e93';c.fillRect(-2,-302,4,j%5?8:19);c.restore()}
+ c.rotate(a*tau);
+ ring(241,49,'#334b4b');ring(246,4,'#637973');ring(211,12,'#94a59c');
+ for(let j=0;j<N;j++){c.rotate(tau/N);c.fillStyle=mark?'#567a71':'#ae725b';c.beginPath();c.moveTo(-15,0);c.lineTo(-7,-211);c.lineTo(7,-211);c.lineTo(15,0);c.fill()}
+ dot(0,0,48,'#334b4b');dot(0,0,25,'#e6ddc8');dot(0,0,12,'#718881');
+ if(mark){dot(0,-241,21,'#fff8e8');dot(0,-241,16,'#d45636')}
+ c.restore()
+}
+function paint(){draw(wheels[0],t*r,true);draw(wheels[1],Math.floor(t*F+1e-8)*r/F,false)}
+function update(){
+ r=+$('speed').value;F=+$('fps').value;N=+$('count').value;t=0;
+ let k=Math.round(r*N/F),a=r-k*F/N,tie=Math.abs(Math.abs(a)*N/F-.5)<1e-8;
+ $('v').value=r+' 圈/秒';$('f').value=F+' fps';$('n').value=N+' 根';
+ $('intro').textContent=N+' 根相同辐条，真实转速 '+r+' 圈/秒，相机每秒拍 '+F+' 帧。';
+ $('actual').textContent=r?'↻ '+r+' 圈/秒':'静止';
+ $('seen').textContent=tie?'方向不确定':Math.abs(a)<1e-8?'静止':(a<0?'↺ ':'↻ ')+fmt(Math.abs(a))+' 圈/秒';
+ $('explain').textContent='每帧真实转过 '+fmt(360*r/F)+'°，'+(tie?'正反向等距':Math.abs(a)<1e-8?'画面看起来没变':'看起来'+(a<0?'倒退 ':'前进 ')+fmt(Math.abs(360*a/F))+'°');
+ $('why').textContent='相邻辐条间隔 '+fmt(360/N)+'°。每帧真实转角减去 '+k+' 个辐条间距，得到最小等效转角 '+(tie?'±':'')+fmt((tie?Math.abs(a):a)*360/F)+'°。';
+ $('math').textContent=tie?'两种可能为 ±'+fmt(Math.abs(a))+' 圈/秒。':'代入后，'+r+' − '+k+' × '+F+' / '+N+' ≈ '+fmt(a)+' 圈/秒。';
+ paint()
+}
+function play(b){playing=b;$('play').textContent=b?'暂停':'播放'}
+$('play').onclick=()=>play(!playing);
+$('slow').onclick=()=>{slow=!slow;$('slow').classList.toggle('active',slow);$('slow').textContent=slow?'恢复原速':'慢放 ×0.2'};
+$('step').onclick=()=>{play(false);t=(Math.floor(t*F+1e-8)+1)/F;paint()};
+$('mode').onclick=()=>{$('mode').textContent=document.body.classList.toggle('vertical')?'退出竖屏':'竖屏录制布局'};
+document.querySelectorAll('input').forEach(el=>el.oninput=update);
+document.querySelectorAll('[data-r]').forEach(el=>el.onclick=()=>{$('speed').value=el.dataset.r;$('fps').value=24;$('count').value=12;update()});
+function frame(now){if(playing){t+=Math.min(100,now-last)/1000*(slow?.2:1);paint()}last=now;requestAnimationFrame(frame)}
+update();requestAnimationFrame(frame)
+</script></html>
