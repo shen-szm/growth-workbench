@@ -29,7 +29,9 @@ body{background:#f6f5f2;color:#333747;font:15px/1.65 "Microsoft YaHei UI","Micro
 @media(max-width:880px){.bar{justify-content:center}.desk{grid-template-columns:1fr}.bar nav button,#sub button{padding:8px 11px}.focus{padding:24px}.focus svg{width:40%}.bar strong{font-size:16px}.quick{display:grid;grid-template-columns:1fr 1fr}}
 @media(max-width:640px){.bar{gap:10px;padding:12px 0}.bar nav{width:100%;justify-content:space-between;gap:0}.bar nav button,#sub button{padding:8px 5px;font-size:clamp(12px,3.45vw,14px)}.focus{padding:21px 17px}.focus>div{max-width:100%}.focus p{margin-bottom:18px;font-size:14px}.focus svg{width:32%}.focus .row{gap:10px}.focus .row a{font-size:13px}.focus .primary{padding:9px 12px}.desk .card,.card{padding:16px}.slot{grid-template-columns:76px 1fr 14px}.when small{font-size:11px}main{padding-top:15px}.desk{margin:14px 0;gap:14px}.eyebrow{font-size:12px}.tasks label{padding:12px 0}.quick{gap:8px}}
 .slot[aria-current=true] .when{color:#945c4f}.slot[aria-current=true] span:last-child{background:#eee0da;color:#8b5547;border-radius:50%;text-align:center}.slot[aria-current=true] b:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#b47e6e;margin:0 6px 2px 0}.card .sf{display:block}.desk .slot b{display:block}.desk .slot[aria-current=true] small{color:#955c50}
-</style>
+.episode{margin:0 0 18px}.episode .row button{margin-left:auto;background:none;border:none;padding:4px}.rail,.bars,.transport{display:flex;gap:5px;align-items:stretch}.rail button,.bars button{min-width:0;flex:1;padding:8px 1px;border:none;font-size:14px;background:#e6e6f0;overflow-wrap:anywhere}.rail small{font:12px monospace;margin-right:5px;color:inherit}.rail button:nth-child(4n+1),.bars button:nth-child(2){background:#eee0d9}.rail button:nth-child(4n+3),.bars button:nth-child(3){background:#dae5e4}.rail button:nth-child(4n),.bars button:nth-child(4){background:#e9e2d2}.episode button[aria-pressed=true],.mix button[aria-pressed=true]{color:white;background:#555771}.cutroom{display:grid;grid-template-columns:28% 1fr;gap:30px;border:1px solid #e6dfdd;padding:22px 28px;border-radius:21px;background:#fffefa}.poster{position:relative;overflow:hidden;isolation:isolate;border-radius:16px;background:linear-gradient(#f0dfda,#dfdce7);display:flex;flex-direction:column;padding:22px 18px;min-height:380px}.poster svg{position:absolute;bottom:0;right:0;width:147%;z-index:-1}.poster strong{font-size:clamp(18px,1.65vw,24px);line-height:1.55;margin-top:12px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}.poster span{margin-top:auto;color:white;background:#38384cbf;align-self:start;font:13px monospace;padding:5px 8px;border-radius:6px}.mix{align-self:center;min-width:0}.mix h1{font-size:clamp(20px,2.1vw,28px);margin:4px 0 18px;overflow-wrap:anywhere}.mix textarea{margin-bottom:0}.mix .row{margin-top:16px}.bars{gap:2px}.bars button{font-size:13px;border-radius:6px}.bars small{display:block;color:inherit}.transport{align-items:center;flex-wrap:wrap;font-size:14px}.transport button{font-size:13px;padding:6px 10px}.transport span{margin-left:auto}.scrub input,.episode input{width:100%;margin:0;height:22px;padding:0;cursor:ew-resize;accent-color:#a56355}.episode input{display:block}.transport button:last-child{min-width:38px}.mix .row button,.mix .row a{font-size:14px}.axisScript{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;font:inherit}.scrub{margin-bottom:7px}
+@media(max-width:900px){.rail small{display:block;margin:auto}.cutroom{gap:15px;padding:15px}.poster{padding:15px}.bars button{font-size:12px}}
+@media(max-width:700px){.rail{display:grid;grid-template-columns:repeat(4,1fr)}.rail button{font-size:13px;padding:6px 0}.rail small{display:none}.episode{margin-bottom:8px}.cutroom{display:block}.poster{min-height:126px;padding:12px;margin-bottom:13px}.poster svg{width:37%}.poster strong{font-size:16px;margin:5px 0;width:75%;-webkit-line-clamp:3}.poster span{font-size:11px;padding:3px}.transport b{font-size:12px}.mix .row{gap:6px}.mix .row button{padding:8px;font-size:13px}.mix textarea{font-size:16px}.mix h1{margin:2px 0 12px}.transport button{padding:6px}.bars button{line-height:1.3}.bars button small{font-size:11px}.transport span{margin-left:0}}@media(max-width:700px){.bars button{font-size:11px;padding:6px 0}.bars button:first-child{min-width:27px}.bars button:last-child{min-width:46px}.bars small{font-size:10px}.mix .row{flex-wrap:wrap}}.poster svg{transition:transform .45s ease}.poster:has(+.mix .bars button:nth-child(3)[aria-pressed=true]) svg{transform:scale(1.12) translateY(-4%)}@media(prefers-reduced-motion:reduce){.poster svg{transition:none}}</style>
 <header><div class="bar"><div class="row"><span class="logo">◎</span><strong>眼见实验室</strong></div><nav></nav></div></header>
 <main><div id="sub"></div><div id="app"></div><footer class="row"><span id="status">仅保存在此浏览器，换设备前请导出备份</span><button onclick="backup()">导出备份</button><button onclick="document.querySelector('#file').click()">恢复备份</button><input id="file" type="file" accept=".json" hidden></footer></main>
 <script>
@@ -82,7 +84,7 @@ function hasCredential(value){
 }
 function save(){if(hasCredential(s)){statusEl.textContent='检测到疑似凭据，未保存，请删除后再试。';return}try{localStorage.setItem(key,JSON.stringify(s));statusEl.textContent='已保存到当前浏览器'}catch{statusEl.textContent='浏览器未允许保存，请导出备份'}}
 function esc(t){return String(t??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
-function go(t,i=tab===4&&t===0?preview:w){if(tab===6&&[8,10,13].includes(t))s.scPick=displayed;if(t===6&&tab!==6)shownWeek=[8,10,13].includes(tab)?targetWeek(pickScience()):null;preview=null;tab=t;w=i;s.week=w;save();draw();scrollTo(0,0)}
+function go(t,i=tab===4&&t===0?preview:w){clockPos=0;if(tab===6&&[8,10,13].includes(t))s.scPick=displayed;if(t===6&&tab!==6)shownWeek=[8,10,13].includes(tab)?targetWeek(pickScience()):null;preview=null;tab=t;w=i;s.week=w;save();draw();scrollTo(0,0)}
 function count(i){return [0,1,2].filter(j=>s['t'+i+'_'+j]).length}
 function check(k,t,detail){return '<label class="check"><input type="checkbox" '+(s[k]?'checked':'')+' onchange="toggle(this,\''+k+'\')"><span><b>'+t+'</b><small>'+detail+'</small></span></label>'}
 function toggle(el,k){if(tab===4)preview=Number(k.slice(1,k.indexOf("_")));s[k]=el.checked;save();let y=scrollY;draw();scrollTo(0,y);document.querySelectorAll('.check input')[tab!==2?Number(k.slice(-1)):Number(k.slice(1))]?.focus({preventScroll:true})}
@@ -97,6 +99,7 @@ let el=document.querySelector('.check input:not(:checked)')
 el.focus({preventScroll:true});el.scrollIntoView({block:'center',behavior:'smooth'})
 }
 function draw(){
+ stopStory()
 navigation()
 if(tab>=6){science();organize();return}
 let p=plans[w],total=plans.reduce((a,b,i)=>a+count(i),0),next=plans.findIndex((_,i)=>count(i)<3)
@@ -110,7 +113,7 @@ if(tab===3)app.innerHTML='<h1>深圳岗位跟进</h1><p>原岗位与 10 个参�
 
 function download(name,data){if(hasCredential(data)){alert("疑似包含凭据，已阻止导出。请先移除敏感内容。");return}let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 function backup(){download('工作台进度.json',JSON.stringify({version:1,state:s}))}
-document.querySelector('#file').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text()),o=data.state;if((o?.scDate&&!/^\d{4}-\d\d-\d\d$/.test(o.scDate))||data.version!==1||!o||!Number.isInteger(o.week??0)||(o.week??0)<0||(o.week??0)>11||Object.entries(o).some(([k,v])=>!(/^(sc(?:Date|Pick|Pool|Archive|MediaNotes|(?:Title|Alt|Angle|Source|Text|AI|Post|Link|Feedback|Trial|Check|M|Ref|Custom|Learn|Mode|Dim|Lock)[0-9_]+|Psych[0-9]+_(?:Title|Case|Proof|Guess|Register|Retro))|start|week|case|x[0-4][0-5]|z[0-4][0-9]{1,2}|[njpdfvabc]\d+|t\d+_[012])$/.test(k))||!['string','number','boolean'].includes(typeof v)))throw Error();if(o.scArchive)o.scArchive=JSON.stringify(JSON.parse(o.scArchive).map(cleanTopic));if(hasCredential(o))throw Error();if(confirm('用备份替换当前进度和笔记？')){s=o;go(6,s.week||0)}}catch{alert('无法读取，请使用工作台导出的 JSON 备份。')}e.target.value=''}
+document.querySelector('#file').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text()),o=data.state;if((o?.scDate&&!/^\d{4}-\d\d-\d\d$/.test(o.scDate))||data.version!==1||!o||!Number.isInteger(o.week??0)||(o.week??0)<0||(o.week??0)>11||Object.entries(o).some(([k,v])=>!(/^(sc(?:Date|Pick|Pool|Archive|MediaNotes|(?:Drop|Beat|Variant|Title|Alt|Angle|Source|Text|AI|Post|Link|Feedback|Trial|Check|M|Ref|Custom|Learn|Mode|Dim|Lock)[0-9_]+|Psych[0-9]+_(?:Title|Case|Proof|Guess|Register|Retro))|start|week|case|x[0-4][0-5]|z[0-4][0-9]{1,2}|[njpdfvabc]\d+|t\d+_[012])$/.test(k))||!['string','number','boolean'].includes(typeof v)))throw Error();if(o.scArchive)o.scArchive=JSON.stringify(JSON.parse(o.scArchive).map(cleanTopic));if(hasCredential(o))throw Error();if(confirm('用备份替换当前进度和笔记？')){s=o;go(6,s.week||0)}}catch{alert('无法读取，请使用工作台导出的 JSON 备份。')}e.target.value=''}
 function outline(){download('作品集文案.md',pages.map((v,i)=>'## P'+(i+1)+' '+v.replace('|',' · ')+'\n\n'+(s['d'+i]||'待补充')).join('\n\n'))}
 function csv(){let seed=37,r=()=>((seed=seed*16807%2147483647)/2147483647),n=a=>Math.floor(r()*a),rows=['task_id,device_id,operator_id,task_type,duration_sec,valid_duration_sec,quality_status,error_type,created_at'];for(let i=1;i<=1000;i++){let d=n(8),t=n(3),len=60+n(300),bad=r()<.06+.06*t+(d===3?.2:0);rows.push([i,'D'+(d+1),'U'+(n(16)+1),['抓取','整理','放置'][t],len,Math.floor(len*(bad?.35+r()*.45:.9+r()*.1)),bad?'返工':'通过',bad?['缺帧','时间错位','未完成'][n(3)]:'无','2026-11-'+String(1+n(30)).padStart(2,'0')].join(','))}download('RoboData-模拟首次质检.csv','\uFEFF'+rows.join('\r\n'))}
 const why=[
@@ -245,23 +248,109 @@ function cover(i){
 }
 function targetWeek(i){return i<8?Math.floor(i/2):i-8}
 let shownWeek=null,displayed=0
+const episodeData=[
+ ['车轮倒转','这只轮子，正转还是倒转？','车明明在前进，车轮怎么往后转？','先播放无标记的轮子，再加一个追踪点。','12 根相同辐条，每隔 30° 就重复一次。','每秒转 1.8 圈，24 帧每秒，每帧前进 27°，图案也像后退了 3°。','如果每帧正好前进 30°，你会看见什么？'],
+ ['弯曲风扇','扇叶怎么变成香蕉了？','同一把风扇，为什么只在镜头里变弯？','并排放静止画面和逐行曝光模拟。','让扫描线从上往下走，叶片同时旋转。','各行记录的是不同时刻的位置。把它们拼起来，就可能出现弯曲。','如果所有行同时曝光，还会这样弯吗？'],
+ ['灰度错觉','哪一块灰色更亮？','先别滑走背景，猜猜它们差多少。','把相同的灰块放在深浅不同的底上。','取色器读数相同。慢慢移除两块背景。','周围的明暗会影响我们感受到的亮度。','拖回开头，再看一遍，你还能看出差异吗？'],
+ ['灯光条纹','灯看着很稳，为什么拍出一道道黑线？','条纹来自灯，还是相机？','让静态亮度曲线与逐行读出的示意图并排。','用采样点标出各行记录的亮度，不播放频闪。','亮度随时间变化，逐行曝光可能把这种变化记录成明暗条纹。','换一个曝光时间，条纹会怎么变？'],
+ ['吸管错位','这根吸管，真的折了吗？','为什么水面像一把剪刀？','拍水面两侧的吸管，取出对比。','用侧视光路图标出光从水进入空气的位置。','光斜穿水和空气的界面时方向会变，水下部分看起来就错位了。','如果换一个角度观察呢？'],
+ ['镜中方向','镜子怎么知道哪边是左？','镜子为什么没把你倒过来？','把三支互相垂直的箭头放到镜子前。','从上方看，一支箭指向镜面，另两支与镜面平行。','理想平面镜反转的是垂直镜面的方向。','把镜子平放在桌面上，再试一次。'],
+ ['回声延迟','拍一次手，为什么听到了两声？','能用回声估算一面墙有多远吗？','展示合成波形，标出间隔 0.2 秒的两次峰值。','按每秒 340 米估算，多走的路约为 68 米。','声源和接收点在一起时，往返距离要除以二，约 34 米。','换成 0.1 秒，你算出多少米？'],
+ ['主动降噪','为什么耳机压得住轰鸣，却漏进说话声？','降噪耳机也会慢半拍吗？','用两条相反波形演示理想相消。','保持同一时间延迟，提高频率，观察错位。','同样的延迟可能让高频更难对齐。实际效果还受结构和算法影响。','你想看哪一种噪声的对照测试？']]
+const beats=['制造好奇','展示现象','对照验证','解释答案','留下问题']
+const directions=['先给最反常的一帧。静音看，观众知道要猜什么吗？','画面给出证据，先别急着说术语。','只改变一个条件，给观众时间比较。','用一句话回答开场。标明来源、假设和模拟条件。','问题要能被实验回答。最后一帧接回开头。']
+const cuts=[0,3,9,20,34,40]
+let clockPos=0, playback
+function customStory(i){return s['scCustom'+i]||s['scTitle'+i]&&s['scTitle'+i]!==topics[i][0]}
+function lineAt(i,k){
+ const variant=k===0&&s['scVariant'+i]===1?1:0
+ const key='scBeat'+i+'_'+k+'_'+variant
+ return [key,s[key]??(customStory(i)?(k?'':variant?s['scAlt'+i]||'':boardTitle(i)):episodeData[i][k?k+2:1+variant])]
+}
+function sheet(i){return beats.map((b,k)=>cuts[k]+'–'+cuts[k+1]+' 秒　'+b+'　'+lineAt(i,k)[1]).join('\n')}
+function topicTabs(i){
+ return '<div class="episode"><div class="row"><b>抖音选题轴</b><small>滑动或点选主题</small><button onclick="go(7)">全部选题 ↗</button></div><div class="rail">'+episodeData.map(([t],v)=>'<button aria-pressed="'+(v===i)+'" onclick="switchTopic('+v+')" title="第 '+(v+1)+' 条"><small>0'+(v+1)+'</small>'+esc(customStory(v)?boardTitle(v).slice(0,6):t)+'</button>').join('')+'</div><input type="range" min="1" max="8" aria-label="抖音选题" value="'+(i<8?i+1:2*(i-8)+1)+'" oninput="document.querySelectorAll(\'.rail button\').forEach((a,j)=>a.setAttribute(\'aria-pressed\',j===this.value-1))" onchange="switchTopic(this.value-1)"></div>'
+}
+function switchTopic(i){
+ clockPos=0;shownWeek=targetWeek(i);s.scPick=i;displayed=i;save();draw()
+ document.querySelector('.episode input').focus({preventScroll:true})
+}
+function reel(i){
+ const art=[
+  '', '<g fill="#806f89">'+[0,120,240].map(a=>'<path transform="rotate('+a+')" d="M0 0Q-65-84 0-104Q44-109 40-66Z"/>').join('')+'<circle r="16" fill="#f5dbb9"/></g>',
+  '<path fill="#534e68" d="M-100-55h100V55h-100z"/><path fill="#fff6de" d="M0-55h100V55H0z"/><path fill="#a49ea4" d="M-73-23h46v46h-46zM27-23h46v46H27z"/>',
+  '<circle r="80" fill="#fff8db"/>'+Array.from({length:6},(_,j)=>'<path stroke="#736780" stroke-width="10" d="M-78 '+(j*24-62)+'h156"/>').join(''),
+  '<path fill="#f4f2ef" d="M-65-62H65L50 80H-50Z"/><path fill="#9ebcc7" d="M-60-12H60L48 76H-48Z"/><path fill="none" stroke="#b86e5b" stroke-width="12" d="M-38-96L0-12M14-12L43 61"/>',
+  '<ellipse rx="68" ry="89" fill="#dfeced" stroke="#6e657c" stroke-width="12"/><path stroke="white" stroke-width="10" d="M-32 15L15-40M-23 45L28-11"/>',
+  ...[1,2].map(n=>Array.from({length:29},(_,j)=>{const h=8+Math.abs(Math.sin(j*n*.25))*52;return '<path stroke="#635f79" stroke-width="5" d="M'+(j*7-98)+' '+(-h)+'v'+2*h+'"/>'}).join(''))]
+ const picture=i&&!customStory(i)?cover(i).replace(/<g transform="translate\(270.*?<\/g><path d="M195[^>]+>/,'<g transform="translate(270 132)">'+art[i]+'</g>'):cover(i)
+ return '<div class="cutroom"><div class="poster">'+picture+'<small>分镜预演　/　非成片</small><strong id="caption"></strong><span id="clock"></span></div><div class="mix"><small>'+formatDay(i)+'　·　竖屏 9:16</small><h1>'+esc(boardTitle(i))+'</h1><div class="scrub"><div class="bars">'+beats.map((b,k)=>'<button onclick="seekBeat('+cuts[k]+')" style="flex:'+(cuts[k+1]-cuts[k])+'">'+(k===0?'开场':b)+'<small>'+cuts[k]+'s</small></button>').join('')+'</div><input type="range" id="cursor" aria-label="短片时间轴（秒）" min="0" max="40" value="'+clockPos+'" oninput="seekBeat(+this.value)"></div><div class="transport"><button id="run" onclick="playStory()">▶ 预演</button><b id="segment"></b><span id="alternates"><button onclick="variant(0)">开头 A</button><button onclick="variant(1)">B</button></span></div><textarea id="line" rows="2" placeholder="写下这一镜的画面或口播" aria-label="当前分镜草稿" onfocus="stopStory()"></textarea><div><small id="pace" title="按每秒 4 字粗估，实际以试读为准"></small></div><small id="direction"></small><div class="row"><button class="primary" onclick="editScience('+i+')">打开制作单 →</button><button onclick="download(\'节奏稿.md\',boardTitle(displayed)+\'\\n\'+sheet(displayed))">导出节奏稿</button><button onclick="editScience('+i+',10)">看流失点</button>'+(i===0&&!customStory(i)?'<a href="wheel-demo.mp4" target="_blank" rel="noopener">看样片 ↗</a>':'')+'</div></div></div>'
+}
+function stopStory(){clearInterval(playback);playback=null;const btn=document.getElementById('run');if(btn)btn.textContent='▶ 预演'}
+function variant(v){s['scVariant'+displayed]=v;save();seekBeat(0)}
+function seekBeat(t,playing=false){
+ if(!playing)stopStory()
+ clockPos=t
+ const k=Math.min(4,cuts.filter(x=>x<=t).length-1), [key,line]=lineAt(displayed,k)
+ const el=id=>document.getElementById(id)
+ el('cursor').value=t
+ el('clock').textContent='00:'+String(t).padStart(2,'0')+' / 00:40'
+ el('segment').textContent=beats[k]+' · '+cuts[k]+'–'+cuts[k+1]+' 秒'
+ el('alternates').hidden=k!==0
+ el('alternates').querySelectorAll('button').forEach((a,v)=>a.setAttribute('aria-pressed',(s['scVariant'+displayed]||0)===v))
+ el('direction').textContent=directions[k]
+ pace(k,line)
+ el('line').value=line
+ el('caption').textContent=line||beats[k]
+ el('line').oninput=e=>{const v=e.target.value;s[key]=v;pace(k,v);el('caption').textContent=v||beats[k];save()}
+ document.querySelectorAll('.bars button').forEach((a,v)=>a.setAttribute('aria-pressed',v===k))
+}
+function playStory(){
+ if(playback)return stopStory()
+ if(clockPos===40)seekBeat(0)
+ document.getElementById('run').textContent='Ⅱ 暂停'
+ playback=setInterval(()=>{seekBeat(clockPos+1,true);if(clockPos>=40)stopStory()},1000)
+}
 function home(){
  const rows=schedule().map(([i])=>i),pub=rows.filter(i=>s['scCheck'+i+'_4']).length
- const current=done(pickScience())<6?pickScience():rows.find(i=>done(i)<6)??0
+ const current=pickScience()
  const week=shownWeek??targetWeek(current),list=rows.filter(i=>targetWeek(i)===week)
- const i=list.includes(pickScience())&&done(pickScience())<6?pickScience():list.find(v=>done(v)<6)??list[0]
+ const i=list.includes(pickScience())?pickScience():list.find(v=>done(v)<6)??list[0]
  displayed=i
  const next=checks.findIndex((_,k)=>!s['scCheck'+i+'_'+k])
  const todo=['先找一条参考片，记下最吸引你的那一秒。','核对关键结论，记下来源和适用条件。','把解释写成分镜，逐镜确认素材能否使用。','完成剪辑，检查字幕、音量和 AI 标识。','去平台发布，再填入链接和实际时间。','填入 72 小时数据，选出下一期要改的一点。']
  const stage=['找参考','查资料','写脚本','剪辑','发布','复盘']
  const badge=platform(i)+'　 / 　'+formatDay(i)
- return '<section class="focus"><div><div class="eyebrow">第 '+(week+1)+' 周　·　'+badge+'</div><h1>'+esc(boardTitle(i))+'</h1><p>'+(todo[next]||'这期已经完成，可以回看数据。')+'</p><div class="row"><button class="primary" onclick="editScience('+i+','+(next<0||next===5?10:8)+')">'+(next<0?'查看复盘':next===5?'记录表现':next===0?'开始创作':'继续制作')+'　→</button>'+((i===0||i===8)&&!s['scCustom'+i]?'<a href="wheel-demo.mp4" target="_blank" rel="noopener">▷　看样片</a>':'')+'</div></div>'+cover(i)+'</section>'+
+ return topicTabs(i)+(i<8?reel(i):'<section class="focus"><div><div class="eyebrow">第 '+(week+1)+' 周　·　'+badge+'</div><h1>'+esc(boardTitle(i))+'</h1><p>'+(todo[next]||'这期已经完成，可以回看数据。')+'</p><div class="row"><button class="primary" onclick="editScience('+i+','+(next<0||next===5?10:8)+')">'+(next<0?'查看复盘':next===5?'记录表现':next===0?'开始创作':'继续制作')+'　→</button>'+((i===0||i===8)&&!s['scCustom'+i]?'<a href="wheel-demo.mp4" target="_blank" rel="noopener">▷　看样片</a>':'')+'</div></div>'+cover(i)+'</section>')+
  '<div class="desk"><section class="card"><div class="title"><h2>本月排期</h2><span class="sub">'+pub+' / 12 已发布</span></div><div class="weekbar">'+[0,1,2,3].map(j=>'<button aria-pressed="'+(j===week)+'" onclick="shownWeek='+j+';draw();s.scPick=displayed;save()">第 '+(j+1)+' 周</button>').join('')+'</div>'+
  list.map(v=>'<button class="slot" aria-current="'+(v===i)+'" onclick="editScience('+v+')"><span class="when">'+formatDay(v).slice(0,5).replace('-','.')+'<small>'+formatDay(v).slice(6)+'</small></span><span><small>'+platform(v)+' · '+(s['scCheck'+v+'_4']?'已发布':stage[checks.findIndex((_,k)=>!s['scCheck'+v+'_'+k])])+'</small><b>'+esc(boardTitle(v))+'</b></span><span>↗</span></button>').join('')+'<button class="quiet" onclick="go(9)">调整日期与导出日历 →</button></section>'+
  '<aside class="card"><div class="title"><h2>这期要做的事</h2><small>'+done(i)+' / 6</small></div><div class="tasks">'+scSteps(i)+'</div></aside></div>'+
  '<div class="quick">'+[[13,'心理学选题'],[5,'热门案例'],[12,'学习资源'],[14,'本地素材']].map(([t,v])=>'<button onclick="go('+t+')">'+v+'　↗</button>').join('')+'</div>'
 }
+function pace(k,str){
+ const n=String(str).replace(/[^\p{L}\p{N}]/gu,'').length,limit=cuts[k+1]-cuts[k]
+ const out=document.getElementById('pace')
+ out.textContent=n+' 字 · 约 '+(n/4).toFixed(1)+' 秒 / '+limit+' 秒'+(n>limit*4?'　建议精简或留给画面表达':'')
+ out.style.color=n>limit*4?'#964b38':'#5a6274'
+}
+function dropView(i){
+ const sec=s['scDrop'+i]
+ const marked=Number.isInteger(sec)&&sec>=0&&sec<=40
+ const k=marked?Math.min(4,cuts.filter(x=>x<=sec).length-1):0
+ const tips=['先试另一版开头，第一帧直接展示反常现象。','把解释往后移，先给一张能看清差异的画面。','把两个画面并排，固定其他条件，只标出变化的位置。','删掉一个陌生术语，换成一次能看懂的动作。','删掉重复总结，用一次新对照结束。']
+ return '<div class="title"><h2>观众在哪一秒离开？</h2><button onclick="delete s.scDrop'+i+';save();refreshDrop()">清除标记</button></div><small>对照抖音后台的留存曲线手动标记，仅适用于这份 40 秒节奏稿。流失位置只用于提出假设。</small><input aria-label="集中流失秒数" type="range" min="0" max="40" value="'+(marked?sec:0)+'" oninput="markSecond(+this.value)" style="width:100%;accent-color:#986964"><div id="result">'+(marked?'<div class="why"><b>第 '+sec+' 秒 · '+beats[k]+'</b><p>'+esc(lineAt(i,k)[1])+'</p>'+tips[k]+'<button onclick="revise('+i+','+sec+')">回到这里改稿 →</button></div>':'<small>尚未记录。拖动上方时间轴，或<button class="quiet" onclick="markSecond(0)">标记第 0 秒</button></small>')+'</div>'
+}
+function refreshDrop(){document.querySelector('#drop').innerHTML=dropView(pickScience())}
+function markSecond(t){
+ s['scDrop'+pickScience()]=t;save()
+ const box=document.createElement('div')
+ box.innerHTML=dropView(pickScience())
+ document.querySelector('#result').replaceChildren(...box.querySelector('#result').childNodes)
+}
+function revise(i,t){s.scPick=i;go(6);seekBeat(t)}
 function organize(){
+ if(tab===10&&pickScience()<8)app.querySelector('.pair').insertAdjacentHTML('beforebegin','<section class="card" id="drop">'+dropView(pickScience())+'</section>')
+
  if(tab===8){
   const box=app.querySelector('.grid .card'),fields=[...box.querySelectorAll('.sf')]
   const groups=[['选题与查证',0,4],['脚本与分镜',4,6],['发布文案',6,7]]
@@ -273,7 +362,18 @@ function organize(){
    panel.open=j===active
    panel.innerHTML='<summary>0'+(j+1)+'　'+name+'</summary>'
    if(!j)panel.append(...sources)
-   if(j===1&&hint)panel.append(hint)
+   if(j===1&&hint){
+    panel.append(hint)
+    if(pickScience()<8){
+     const excerpt=document.createElement('div')
+     excerpt.className='why axisScript'
+     excerpt.textContent=sheet(pickScience())
+     const copy=document.createElement('button')
+     copy.textContent='将节奏稿填入下方脚本'
+     copy.onclick=()=>{if(confirm('用节奏稿替换本期脚本？')){const field=fields[4].querySelector('textarea');field.value=sheet(pickScience());field.dispatchEvent(new Event('input'))}}
+     excerpt.append(copy);panel.append(excerpt)
+    }
+   }
    panel.append(...fields.slice(start,end));box.append(panel)
   })
   app.querySelector('aside h2').textContent='制作清单'
@@ -313,7 +413,7 @@ function studio(i){
 }
 function exportScript(){
  const i=pickScience()
- download('科普制作单-'+(i+1)+'.md',['# '+boardTitle(i),platform(i)+'　'+formatDay(i),...Array.from(document.querySelectorAll('.sf'),a=>'## '+a.firstChild.textContent+'\n'+a.querySelector('textarea').value),...checks.map((t,k)=>(s['scCheck'+i+'_'+k]?'[x] ':'[ ] ')+t)].join('\n\n'))
+ download('科普制作单-'+(i+1)+'.md',['# '+boardTitle(i),platform(i)+'　'+formatDay(i),...(i<8?['## 40 秒节奏稿',sheet(i)]:[]),...Array.from(document.querySelectorAll('.sf'),a=>'## '+a.firstChild.textContent+'\n'+a.querySelector('textarea').value),...checks.map((t,k)=>(s['scCheck'+i+'_'+k]?'[x] ':'[ ] ')+t)].join('\n\n'))
 }
 function calendar(){
  return '<div class="title"><h1>四周发布日历</h1><label>首日（建议周一）　<input type="date" class="date" value="'+( /^\d{4}-\d\d-\d\d$/.test(s.scDate)?s.scDate:'2026-12-21')+'" onchange="s.scDate=this.value;save();draw()"></label><button onclick="calendarFile()">导出日历 .ics ↓</button></div><p>北京时间，默认从 2026 年 12 月 21 日起。发布时间用于试验，按账号实际活跃时段调整。改首日会平移全月计划。</p><div class="pair">'+deep.map((d,j)=>'<article class="card"><h3>第 '+(j+1)+' 周 · '+['时间采样','视觉判断','光与空间','声音传播'][j]+'</h3>'+[j*2,j*2+1,8+j].map(mini).join('')+'</article>').join('')+'</div><div class="why">每周约 12 小时。第 1 天选题查证 2h，第 2 天写三份脚本 2h，第 3–5 天批量制作与发布两条短片 4h，第 6–7 天剪长片 3h，复盘 1h。新手先试一周，时间超支就减量。</div>'
@@ -330,7 +430,7 @@ function review(i){
  return '<div class="title"><h1>数据复盘</h1>'+picker()+'</div><p>手动填写创作者后台数据。空白代表未知，完播率用百分数。先比较同平台、同观察时长的相近内容。</p><div class="pair">'+['24 小时','72 小时'].map((t,k)=>'<article class="card"><h3>'+t+'</h3><div class="metrics">'+['播放量','平均观看秒数','完播率 %','评论','收藏','新增关注'].map((a,m)=>{
  const key='scM'+i+'_'+k+'_'+m
  return '<label>'+a+'<input type="number" min="0" step="any" value="'+(Number.isFinite(s[key])?s[key]:'')+'" oninput="if(this.value===\'\')delete s.'+key+';else if(this.valueAsNumber>=0)s.'+key+'=this.valueAsNumber;save();stats()"></label>'
- }).join('')+'</div><p id="calc'+k+'"></p></article>').join('')+'</div><div class="pair"><div class="card"><h3>先看哪里掉人</h3><p>开头流失集中，试着删掉自我介绍，先给实验。解释段流失，减少术语并增加对照。完播不错但关注少，把下期要验证的问题说清楚。</p>'+scField('Feedback'+i,'高频问题、纠错与下一条选题')+'</div><div class="card"><h3>每次只改一个变量</h3>'+scField('Trial'+i,'下次只改什么？用哪个指标判断？','例如只改前三秒，比较同平台下一条同系列视频的开头留存。',3)+'<button onclick="editScience('+i+')">返回制作清单</button></div></div>'
+ }).join('')+'</div><p id="calc'+k+'"></p></article>').join('')+'</div><div class="pair"><div class="card"><h3>先看哪里掉人</h3><p>开头流失集中，试着删掉自我介绍，先给实验。解释段流失，减少术语并增加对照。完播不错但关注少，把下期要验证的问题说清楚。</p>'+scField('Feedback'+i,'哪一秒被反复观看？评论在追问什么？观众为何愿意继续看？')+'</div><div class="card"><h3>每次只改一个变量</h3>'+scField('Trial'+i,'下次只改什么？用哪个指标判断？','例如只改前三秒，比较同平台下一条同系列视频的开头留存。',3)+'<button onclick="editScience('+i+')">返回制作清单</button></div></div>'
 }
 function stats(){
  for(let k=0;k<2;k++){
@@ -355,7 +455,7 @@ function science(){
  if(tab===13)return psychology()
  if(tab===14)return personal()
  const i=pickScience()
- if(tab===6)app.innerHTML=home()
+ if(tab===6){app.innerHTML=home();if(displayed<8)seekBeat(clockPos)}
  if(tab===7)app.innerHTML='<div class="title"><h1>首月选题库</h1><button onclick="go(5)">热门案例练习 →</button></div><p>每两条短片共用一次素材准备。点击进入制作台可改题，首期以外均为待查证提纲，制作台内附资料入口。</p><div class="pair">'+topics.map((t,j)=>'<section class="card"><span class="chip">'+t[1]+'</span>'+mini(j)+(s['scCustom'+j]?'<p>心理学选题 · 进入制作台查看新提纲</p>':'<p>'+t[2]+'</p><b>验证方法</b><p>'+t[5]+'</p>')+scField('Ref'+j,'参考视频链接、爆点时间码和可借鉴手法')+'</section>').join('')+'</div>'+scField('Pool','下一季候选池 · 每行一个问题、资料链接、演示成本与风险','',5)
  if(tab===8)app.innerHTML=studio(i)
  if(tab===9)app.innerHTML=calendar()
