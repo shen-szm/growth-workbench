@@ -19,14 +19,14 @@
 <label for="fps">相机帧率<output id="f"></output></label><input id="fps" type="range" min="8" max="60" value="24">
 <label for="count">相同辐条<output id="n"></output></label><input id="count" type="range" min="3" max="24" value="12">
 <div>试试三种画面</div>
-<button data-r="1.8">倒转</button><button data-r="2">静止</button><button data-r="2.2">正转</button>
+<button id="mark" aria-pressed="false">右轮加红点</button><button data-r="1.8">倒转</button><button data-r="2">静止</button><button data-r="2.2">正转</button>
 </aside></article>
 <footer><small>解 析　/　采 样 混 叠</small><h2>把最相近的辐条当成了同一根</h2>
 <p id="why"></p>
 <code>表观转速 = r − round(r × N / F) × F / N</code>
 <p id="math"></p>
 <p>r 为真实转速（圈/秒），N 为相同辐条数，F 为相机帧率（帧/秒）。顺时针为正，round 表示取最近整数。恰好半个辐条间距时，两种方向同样合理。</p>
-<p>这是理想瞬时采样模型，忽略运动模糊。真实运动也受屏幕刷新率限制，建议慢放或逐帧观察。左轮红点仅用来追踪真实角度，右轮移除标记以保留旋转对称性。竖屏布局可配合系统录屏使用。</p></footer>
+<p>这是理想瞬时采样模型，忽略运动模糊。真实运动也受屏幕刷新率限制，建议慢放或逐帧观察。左轮红点仅用来追踪真实角度，右轮可以切换红点，对比同帧率下的方向判断。竖屏布局可配合系统录屏使用。</p></footer>
 </main>
 <script>
 const $=id=>document.getElementById(id), wheels=[...document.querySelectorAll('canvas')];
@@ -45,19 +45,21 @@ function draw(el,a,mark){
  if(mark){dot(0,-241,21,'#fff8e8');dot(0,-241,16,'#d45636')}
  c.restore()
 }
-function paint(){draw(wheels[0],t*r,true);draw(wheels[1],Math.floor(t*F+1e-8)*r/F,false)}
-function update(){
- r=+$('speed').value;F=+$('fps').value;N=+$('count').value;t=0;
- let k=Math.round(r*N/F),a=r-k*F/N,tie=Math.abs(Math.abs(a)*N/F-.5)<1e-8;
+let marked=false;function paint(){draw(wheels[0],t*r,true);draw(wheels[1],Math.floor(t*F+1e-8)*r/F,marked)}
+function update(keep=false){
+ r=+$('speed').value;F=+$('fps').value;N=+$('count').value;if(keep!==true)t=0;
+ let period=marked?1:N,k=Math.round(r*period/F),a=r-k*F/period,tie=Math.abs(Math.abs(a)*period/F-.5)<1e-8;
  $('v').value=r+' 圈/秒';$('f').value=F+' fps';$('n').value=N+' 根';
  $('intro').textContent=N+' 根相同辐条，真实转速 '+r+' 圈/秒，相机每秒拍 '+F+' 帧。';
  $('actual').textContent=r?'↻ '+r+' 圈/秒':'静止';
  $('seen').textContent=tie?'方向不确定':Math.abs(a)<1e-8?'静止':(a<0?'↺ ':'↻ ')+fmt(Math.abs(a))+' 圈/秒';
  $('explain').textContent='每帧真实转过 '+fmt(360*r/F)+'°，'+(tie?'正反向等距':Math.abs(a)<1e-8?'画面看起来没变':'看起来'+(a<0?'倒退 ':'前进 ')+fmt(Math.abs(360*a/F))+'°');
  $('why').textContent='相邻辐条间隔 '+fmt(360/N)+'°。每帧真实转角减去 '+k+' 个辐条间距，得到最小等效转角 '+(tie?'±':'')+fmt((tie?Math.abs(a):a)*360/F)+'°。';
- $('math').textContent=tie?'两种可能为 ±'+fmt(Math.abs(a))+' 圈/秒。':'代入后，'+r+' − '+k+' × '+F+' / '+N+' ≈ '+fmt(a)+' 圈/秒。';
+ if(marked)$('why').textContent='追踪唯一红点时，图案每转 360° 才重复，计算中 N 取 1。只看辐条仍可能产生倒转错觉。';
+ $('math').textContent=tie?'两种可能为 ±'+fmt(Math.abs(a))+' 圈/秒。':'代入后，'+r+' − '+k+' × '+F+' / '+period+' ≈ '+fmt(a)+' 圈/秒。';
  paint()
 }
+$('mark').onclick=()=>{marked=!marked;$('mark').textContent=marked?'移除红点':'右轮加红点';$('mark').setAttribute('aria-pressed',marked);update(true)};
 function play(b){playing=b;$('play').textContent=b?'暂停':'播放'}
 $('play').onclick=()=>play(!playing);
 $('slow').onclick=()=>{slow=!slow;$('slow').classList.toggle('active',slow);$('slow').textContent=slow?'恢复原速':'慢放 ×0.2'};
