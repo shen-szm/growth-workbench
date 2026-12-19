@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src blob:; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>眼见实验室 · 科普创作工作台</title>
+<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src blob: https://60s.viki.moe; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>眼见实验室 · 科普创作工作台</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f3ef;color:#353644;font:15px/1.65 "Microsoft YaHei",sans-serif}header{background:white;border-bottom:1px solid #e5deda}main,.bar{width:min(1140px,93%);margin:auto}.bar,.row,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.bar{padding:15px 0;justify-content:space-between}.logo{background:#49546b;color:#ead2c9;padding:6px 9px;border-radius:10px;font:bold 18px monospace}button,select,a,input,textarea{font:inherit;color:inherit}button,a{cursor:pointer}button,select{background:white;border:1px solid #e5deda;border-radius:9px;padding:8px 14px}button:hover,a:hover{color:#66728d;border-color:#66728d}nav{gap:2px}nav button{border:none;padding:9px 15px}nav .on,.active{background:#e7e6ee;color:#505979;font-weight:bold}.primary,.primary:hover{background:#66728d;color:white}small,.sub{font-size:13px;color:#666576}h1,h2,h3,p{margin:0}h1{font-size:clamp(23px,3vw,33px);line-height:1.4}h2{font-size:20px}h3{font-size:17px}main{padding:25px 0 50px}.hero{background:radial-gradient(circle at 81% 46%,#827889,transparent 35%),#49546b;color:white;border-radius:20px;padding:29px 34px;position:relative;overflow:hidden}.hero article{position:relative;width:69%;z-index:1}.hero p{margin:8px 0 18px;color:#d1e6e1}.tag{font: bold 13px/2 monospace;letter-spacing:1px;color:#ead2c9}.hero button{background:#ead2c9;border:0;color:#49546b;font-weight:bold}.hero svg{position:absolute;right:2%;top:0;height:100%;width:30%}.title{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:24px 0 12px}.weeks{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}.weeks button{padding:10px 0;font-size:13px}.weeks b{display:block;font:600 16px monospace;margin-bottom:5px}.weeks .active{box-shadow:inset 0 0 0 2px #66728d}.track{background:#e5deda;height:5px;margin:9px 12px 1px;border-radius:5px;overflow:hidden}.track div{background:#66728d;height:100%}.grid,.pair{display:grid;grid-template-columns:1.55fr 1fr;gap:18px;margin-top:19px}.pair{grid-template-columns:1fr 1fr}.card{border:1px solid #e5deda;background:white;padding:22px;border-radius:16px;min-width:0}.card p{margin:9px 0;color:#666576}.card .title{margin-top:0}.check{display:flex;align-items:flex-start;padding:14px 0;gap:11px;border-bottom:1px solid #e5deda;cursor:pointer}.check:has(:checked) b{text-decoration:line-through;color:#666576}.check span{flex:1}.check small{display:block;margin-top:4px}input[type=checkbox]{width:19px;height:19px;accent-color:#66728d;flex-shrink:0}textarea{width:100%;padding:10px;border:1px solid #e5deda;background:#fcfaf8;border-radius:9px;resize:vertical;margin:9px 0}a{color:#505979;text-underline-offset:4px}footer{margin:24px auto;color:#666576;font-size:13px}.chip{font-size:12px;background:#e7e6ee;padding:4px 9px;border-radius:6px;color:#505979}.num{color:#505979;font:bold 14px monospace}.card a{display:inline-block;margin:5px 12px 5px 0}.card button{font-size:14px}.stack{display:grid;gap:12px}.warning{color:#a45218}button:focus-visible,textarea:focus{outline:3px solid #af786c} @media(max-width:880px){.weeks{grid-template-columns:repeat(6,1fr)}.grid,.pair{grid-template-columns:1fr}.bar{justify-content:center}.hero{padding:22px}.card{padding:16px}}@media(max-width:600px){nav button{padding:8px;font-size:14px}.hero svg{display:none}.hero article{width:100%}.weeks{grid-template-columns:repeat(4,1fr)}.bar{gap:7px}.bar small{display:none}main{padding-top:14px}.hero p{font-size:14px}}
 .overview{background:#49546b;color:white;border-radius:18px;padding:22px 28px;display:grid;grid-template-columns:1fr 260px;gap:22px;align-items:center}
@@ -66,6 +66,10 @@ body{background:#f6f5f2;color:#333747;font:15px/1.65 "Microsoft YaHei UI","Micro
 .roll{display:flex;gap:4px;overflow:auto;padding:10px 0 18px;position:relative}.roll button{flex:1 0 110px;text-align:left;background:#e9e7f0;color:#474463;border-radius:6px;border:0;border-bottom:4px solid #a09bb8}.roll small{display:block;color:inherit}.roll .ready{border-color:#4f8561}.roll .selected{background:#4c4764;color:white}
 .filmBody .row input[type=number]{width:80px}.filmBody .pair{margin:14px 0;align-items:start}.filmBody .sf{margin:10px 0}.filmBody .why{margin:12px 0}.filmBody .why p{white-space:pre-line;color:#324e4a}.filmBottom{border-top:1px solid #e0ded8;padding-top:15px;margin-top:22px}.cinema .primary{background:#395952;color:white}.cinema button:disabled{opacity:.48;cursor:default}.cinema>p{font-size:13px}
 @media(max-width:700px){.filmAxis{grid-template-columns:repeat(3,1fr)}.filmAxis button b{display:inline;margin-right:6px}.process{padding:14px}.filmBody .pair{display:block}.cinema .title{flex-wrap:wrap}.process .title{font-size:13px}.cinema button{font-size:13px}.filmBody .metrics{grid-template-columns:repeat(2,1fr)}}
+.hotDesk{overflow-wrap:anywhere}.hotDesk p{font-size:14px}.hotDesk .row{margin:14px 0}.hotDesk select,.hotDesk input[type=search]{border:1px solid #d8d8d0;border-radius:10px;padding:8px 12px;background:#fffefa;max-width:100%}.hotDesk .primary{background:#35594f;color:white}
+.hotFeeds{display:flex;background:#344c48;color:white;gap:18px;padding:16px 22px;border-radius:14px;flex-wrap:wrap;margin-top:18px}.hotFeeds>div{flex:1;min-width:88px}.hotFeeds small{display:block;color:#dee7df}
+.hotGrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:20px;margin:18px 0}.hotList{max-height:690px;overflow:auto}.hotList button{width:100%;border:1px solid transparent;display:grid;align-items:center;grid-template-columns:1fr auto;text-align:left;gap:5px 10px;padding:15px;background:white;border-radius:12px;margin-bottom:6px}.hotList button[aria-pressed=true]{border-color:#708f85;background:#e2ebe5;color:#27493f}.hotList strong,#hotGrade{font-size:21px;color:#874c33}.hotList small{grid-column:1/-1;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:#606565}.hotDesk details{padding:10px;background:#f2f0ea;border-radius:10px;font-size:14px}.hotDesk summary{cursor:pointer;font-weight:600}.hotDesk details a{color:#385b53;text-decoration:underline}.hotBar{display:grid;grid-template-columns:125px 1fr 22px;gap:10px;align-items:center;font-size:13px;min-height:30px}.hotBar input{width:100%;min-width:0;accent-color:#55776b}.hotDesk h2{margin:8px 0 16px}.hotDesk h3{margin:0 0 10px}
+@media(max-width:760px){.hotGrid{display:block}.hotList{max-height:260px;margin-bottom:14px}.hotFeeds{gap:8px;padding:14px 10px;font-size:13px}.hotFeeds>div{min-width:70px}.hotBar{grid-template-columns:110px 1fr 16px}.hotDesk .row{gap:6px}.hotDesk select{padding:7px;font-size:13px}.hotDesk .title{flex-wrap:wrap}}
 </style>
 <header><div class="bar"><div class="row"><span class="logo">◎</span><strong>眼见实验室</strong></div><nav></nav></div></header>
 <main><div id="sub"></div><div id="app"></div><footer class="row"><span id="status">仅保存在此浏览器，换设备前请导出备份</span><button onclick="backup()">导出备份</button><button onclick="document.querySelector('#file').click()">恢复备份</button><input id="file" type="file" accept=".json" hidden></footer></main>
@@ -110,7 +114,7 @@ const jobs=[
 const links=[null,['Excel 练习','https://support.microsoft.com/zh-cn/excel'],['SQLBolt','https://sqlbolt.com/'],['SQL 练习','https://www.sql-practice.com/'],['Figma Learn','https://help.figma.com/'],['原型设计','https://help.figma.com/'],null,['pandas 教程','https://pandas.pydata.org/docs/getting_started/intro_tutorials/'],['LeRobot','https://github.com/huggingface/lerobot'],null,['MDN','https://developer.mozilla.org/zh-CN/'],null]
 const robot='<svg viewBox="0 0 320 210" aria-hidden="true"><defs><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#8794ad" opacity=".35"/></pattern><linearGradient id="metal" x2=".4" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#aaaec4"/></linearGradient></defs><rect width="320" height="210" fill="url(#dots)"/><g fill="none" stroke="#927f90" opacity=".55"><ellipse cx="160" cy="111" rx="143" ry="54" transform="rotate(-23 160 111)" stroke-dasharray="5 6"/><circle cx="160" cy="108" r="91"/></g><ellipse cx="160" cy="190" rx="73" ry="9" fill="#9e95a6"/><g fill="url(#metal)"><rect x="114" y="122" width="92" height="65" rx="28"/><rect x="84" y="132" width="24" height="42" rx="12" transform="rotate(20 96 153)"/><rect x="212" y="132" width="24" height="42" rx="12" transform="rotate(-20 224 153)"/><g transform="rotate(-7 160 88)"><path stroke="#9d92a7" stroke-width="5" d="M160 50V25"/><circle cx="160" cy="22" r="8" fill="#ca907b"/><rect x="79" y="74" width="162" height="37" rx="13"/><rect x="90" y="40" width="140" height="96" rx="37"/><rect x="101" y="53" width="118" height="68" rx="29" fill="#48495d"/><path d="M134 80v13m52-13v13" stroke="#efcbbe" stroke-width="10" stroke-linecap="round"/><path d="M153 98q7 7 14 0" fill="none" stroke="#efcbbe" stroke-width="3"/></g></g><rect x="143" y="148" width="34" height="12" rx="6" fill="#695868"/><circle cx="151" cy="154" r="3" fill="#edb4a0"/></svg>'
 const app=document.querySelector('#app'),key='growth-workbench-v1',statusEl=document.querySelector('#status')
-let s={},tab=location.hash==='#map'?15:location.hash==='#studio'?16:6,w=0
+let s={},tab=location.hash==='#hot'?7:location.hash==='#map'?15:location.hash==='#studio'?16:6,w=0
 try{s=JSON.parse(localStorage.getItem(key))||{}}catch{}
 w=Number(s.week)||0
 function hasCredential(value){
@@ -119,7 +123,7 @@ function hasCredential(value){
 }
 function save(){if(hasCredential(s)){statusEl.textContent='检测到疑似凭据，未保存，请删除后再试。';return}try{localStorage.setItem(key,JSON.stringify(s));statusEl.textContent='已保存到当前浏览器'}catch{statusEl.textContent='浏览器未允许保存，请导出备份'}}
 function esc(t){return String(t??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
-function go(t,i=tab===4&&t===0?preview:w){clockPos=0;if(tab===6&&[8,10,13].includes(t))s.scPick=displayed;if(t===6&&tab!==6)shownWeek=[8,10,13].includes(tab)?targetWeek(pickScience()):null;preview=null;if(t!==tab&&[t,tab].some(v=>v===15||v===16))history.pushState({lane,month,tab:t,week:i},'',location.pathname+location.search+(t===15?'#map':t===16?'#studio':''));tab=t;w=i;s.week=w;save();draw();scrollTo(0,0)}
+function go(t,i=tab===4&&t===0?preview:w){clockPos=0;if(tab===6&&[8,10,13].includes(t))s.scPick=displayed;if(t===6&&tab!==6)shownWeek=[8,10,13].includes(tab)?targetWeek(pickScience()):null;preview=null;if(t!==tab&&[t,tab].some(v=>v===7||v===15||v===16))history.pushState({lane,month,tab:t,week:i},'',location.pathname+location.search+(t===7?'#hot':t===15?'#map':t===16?'#studio':''));tab=t;w=i;s.week=w;save();draw();scrollTo(0,0)}
 function count(i){return [0,1,2].filter(j=>s['t'+i+'_'+j]).length}
 function check(k,t,detail){return '<label class="check"><input type="checkbox" '+(s[k]?'checked':'')+' onchange="toggle(this,\''+k+'\')"><span><b>'+t+'</b><small>'+detail+'</small></span></label>'}
 function toggle(el,k){if(tab===4)preview=Number(k.slice(1,k.indexOf("_")));s[k]=el.checked;save();let y=scrollY;draw();scrollTo(0,y);document.querySelectorAll('.check input')[tab!==2?Number(k.slice(-1)):Number(k.slice(1))]?.focus({preventScroll:true})}
@@ -136,6 +140,7 @@ el.focus({preventScroll:true});el.scrollIntoView({block:'center',behavior:'smoot
 function draw(){
  stopStory()
 navigation()
+if(tab===7)return hotStart()
 if(tab===16)return production()
 if(tab===15)return growthMap()
 if(tab>=6){science();organize();return}
@@ -268,7 +273,7 @@ function firstAssets(){return '<div class="row"><a class="primary asset" href="w
 const areas=[
  ['首页',[[6,'工作台']]],
  ['成长地图',[[15,'半年路径']]],
- ['视频创作',[[16,'制片室'],[7,'选题库'],[8,'脚本制作'],[13,'心理选题'],[5,'案例练习']]],
+ ['视频创作',[[7,'心理热点'],[16,'制片室'],[17,'首月选题'],[8,'脚本制作'],[13,'心理选题'],[5,'案例练习']]],
  ['发布与复盘',[[9,'排期'],[10,'数据复盘']]],
  ['学习与素材',[[12,'学习资源'],[14,'本地资料'],[11,'运营手册']]],
  ['求职计划',[[4,'路线图'],[0,'每周任务'],[1,'能力对照'],[2,'作品集'],[3,'岗位跟进']]]]
@@ -312,7 +317,7 @@ const paths=[
 let lane=history.state?.lane??0,month=history.state?.month??0
 window.addEventListener('popstate',({state})=>{
  lane=state?.lane??0;month=state?.month??0
- tab=location.hash==='#map'?15:location.hash==='#studio'?16:(state?.tab??6)
+ tab=location.hash==='#hot'?7:location.hash==='#map'?15:location.hash==='#studio'?16:(state?.tab??6)
  w=state?.week??w;preview=null;draw()
 })
 function growthMap(){
@@ -370,7 +375,7 @@ function lineAt(i,k){
 }
 function sheet(i){return beats.map((b,k)=>cuts[k]+'–'+cuts[k+1]+' 秒　'+b+'　'+lineAt(i,k)[1]).join('\n')}
 function topicTabs(i){
- return '<div class="episode"><div class="row"><b>抖音选题轴</b><small>滑动或点选主题</small><button onclick="go(7)">全部选题 ↗</button></div><div class="rail">'+episodeData.map(([t],v)=>'<button aria-pressed="'+(v===i)+'" onclick="switchTopic('+v+')" title="第 '+(v+1)+' 条"><small>0'+(v+1)+'</small>'+esc(customStory(v)?boardTitle(v).slice(0,6):t)+'</button>').join('')+'</div><input type="range" min="1" max="8" aria-label="抖音选题" value="'+(i<8?i+1:2*(i-8)+1)+'" oninput="document.querySelectorAll(\'.rail button\').forEach((a,j)=>a.setAttribute(\'aria-pressed\',j===this.value-1))" onchange="switchTopic(this.value-1)"></div>'
+ return '<div class="episode"><div class="row"><b>抖音选题轴</b><small>滑动或点选主题</small><button onclick="go(17)">全部选题 ↗</button></div><div class="rail">'+episodeData.map(([t],v)=>'<button aria-pressed="'+(v===i)+'" onclick="switchTopic('+v+')" title="第 '+(v+1)+' 条"><small>0'+(v+1)+'</small>'+esc(customStory(v)?boardTitle(v).slice(0,6):t)+'</button>').join('')+'</div><input type="range" min="1" max="8" aria-label="抖音选题" value="'+(i<8?i+1:2*(i-8)+1)+'" oninput="document.querySelectorAll(\'.rail button\').forEach((a,j)=>a.setAttribute(\'aria-pressed\',j===this.value-1))" onchange="switchTopic(this.value-1)"></div>'
 }
 function switchTopic(i){
  clockPos=0;shownWeek=targetWeek(i);s.scPick=i;displayed=i;save();draw()
@@ -487,7 +492,7 @@ function organize(){
    item.append(card.querySelector('p'));card.replaceChildren(item)
   }
  }
- if(tab===7){
+ if(tab===17){
   app.querySelectorAll('.pair .card').forEach(card=>{
    const more=document.createElement('details');more.innerHTML='<summary>方法与笔记</summary>'
    while(card.querySelector('.item').nextElementSibling)more.append(card.querySelector('.item').nextElementSibling)
@@ -556,12 +561,12 @@ function science(){
  if(tab===13)return psychology()
  if(tab===14)return personal()
  const i=pickScience()
- if(tab===6){app.innerHTML=home();app.insertAdjacentHTML('afterbegin','<div class="row" style="margin-bottom:12px"><button class="primary" onclick="go(16)">继续制片 · '+esc(filmName(filmId()).slice(0,24))+' →</button><button onclick="filmSelect('+displayed+')">制作当前选题</button></div>');if(displayed<8)seekBeat(clockPos)}
- if(tab===7)app.innerHTML='<div class="title"><h1>首月选题库</h1><button onclick="go(5)">热门案例练习 →</button></div><p>每两条短片共用一次素材准备。点击进入制作台可改题，首期以外均为待查证提纲，制作台内附资料入口。</p><div class="pair">'+topics.map((t,j)=>'<section class="card"><span class="chip">'+t[1]+'</span>'+mini(j)+(s['scCustom'+j]?'<p>心理学选题 · 进入制作台查看新提纲</p>':'<p>'+t[2]+'</p><b>验证方法</b><p>'+t[5]+'</p>')+scField('Ref'+j,'参考视频链接、爆点时间码和可借鉴手法')+'</section>').join('')+'</div>'+scField('Pool','下一季候选池 · 每行一个问题、资料链接、演示成本与风险','',5)
+ if(tab===6){app.innerHTML=home();app.insertAdjacentHTML('afterbegin','<div class="row" style="margin-bottom:12px"><button onclick="go(7)">心理热点选题 ↗</button><button class="primary" onclick="go(16)">继续制片 · '+esc(filmName(filmId()).slice(0,24))+' →</button><button onclick="filmSelect('+displayed+')">制作当前选题</button></div>');if(displayed<8)seekBeat(clockPos)}
+ if(tab===17)app.innerHTML='<div class="title"><h1>首月选题库</h1><button onclick="go(5)">热门案例练习 →</button></div><p>每两条短片共用一次素材准备。点击进入制作台可改题，首期以外均为待查证提纲，制作台内附资料入口。</p><div class="pair">'+topics.map((t,j)=>'<section class="card"><span class="chip">'+t[1]+'</span>'+mini(j)+(s['scCustom'+j]?'<p>心理学选题 · 进入制作台查看新提纲</p>':'<p>'+t[2]+'</p><b>验证方法</b><p>'+t[5]+'</p>')+scField('Ref'+j,'参考视频链接、爆点时间码和可借鉴手法')+'</section>').join('')+'</div>'+scField('Pool','下一季候选池 · 每行一个问题、资料链接、演示成本与风险','',5)
  if(tab===8)app.innerHTML=studio(i)
  if(tab===9)app.innerHTML=calendar()
  if(tab===10){app.innerHTML=review(i);stats()}
  if(tab===11)app.innerHTML=guide()
 }
 
-</script><script src="production.js?v=1"></script><script src="learning.js"></script><script>if(s.scArchive){try{s.scArchive=JSON.stringify(JSON.parse(s.scArchive).map(cleanTopic));save()}catch{delete s.scArchive}}draw()</script></html>
+</script><script src="trends.js?v=1"></script><script src="production.js?v=1"></script><script src="learning.js"></script><script>if(s.scArchive){try{s.scArchive=JSON.stringify(JSON.parse(s.scArchive).map(cleanTopic));save()}catch{delete s.scArchive}}draw()</script></html>
