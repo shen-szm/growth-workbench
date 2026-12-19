@@ -24,6 +24,20 @@ const lenses=[
  ['消费决策',/穿搭|衣橱|新衣|买衣服|选购|纠结|怎么选/,'选择过载','衣服越多，反而越难选吗？','早上出门前，从三套或十五套衣服里挑一套。','同时记录选择用时和满意度。','选项是否相似、偏好是否明确也会改变结果。']
 ]
 let feedData={},hotBusy=false,hotErrors=[],hotSource='',hotGroup='',hotOrder='dy',hotPick=0,hotRows=[],hotSearch=''
+const mirrors={douyin:'cxyfreedom/website-hot-hub',weibo:'justjavac/weibo-trending-hot-search',zhihu:'justjavac/zhihu-trending-top-search'}
+let nextAuto=0
+async function dailyFeed(k){
+ const r=await fetch('https://cdn.jsdelivr.net/gh/'+mirrors[k]+(k==='weibo'?'@master':'@main')+'/README.md',{credentials:'omit',signal:AbortSignal.timeout(12000)})
+ if(!r.ok)throw Error()
+ const text=await r.text()
+ const section=text.split(k==='douyin'?'<!-- BEGIN DOUYIN -->':'<!-- BEGIN -->')[1]?.split('<!-- END')[0]||''
+ const stamp=section.match(/最后更新时间 (.*?) -->/)?.[1]
+ const time=Date.parse(k==='douyin'?stamp?.replace(' ','T').replace(' +0800','+08:00'):stamp?.split(' (')[0])
+ if(!Number.isFinite(time)||time>Date.now()+900000||Date.now()-time>86400000)throw Error()
+ const items=cleanFeed(Array.from(section.matchAll(/^\d+\. \[(.+?)\]\((https:\/\/[^\s]+)\)/gm),m=>({title:m[1],link:m[2]})))
+ if(!items.length)throw Error()
+ return {time,items,archive:true}
+}
 const cacheName='psych-feed-v1'
 function cleanFeed(a){
  if(!Array.isArray(a))return []
@@ -40,11 +54,11 @@ function cleanFeed(a){
 }
 try{
  const cache=JSON.parse(localStorage.getItem(cacheName)||'{}')
- for(const k of Object.keys(feeds))if(k!=='local'&&Number.isFinite(cache[k]?.time))feedData[k]={time:cache[k].time,items:cleanFeed(cache[k].items)}
+ for(const k of Object.keys(feeds))if(k!=='local'&&Number.isFinite(cache[k]?.time))feedData[k]={time:cache[k].time,archive:cache[k].archive===true,items:cleanFeed(cache[k].items)}
 }catch{}
 async function refreshHot(){
  if(hotBusy)return
- hotBusy=true;hotErrors=[];hotRender()
+ hotBusy=true;nextAuto=Date.now()+1800000;hotErrors=[];hotRender()
  await Promise.all(['douyin','weibo','zhihu'].map(async k=>{
   try{
    const res=await fetch('https://60s.viki.moe/v2/'+k,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(11000)})
@@ -52,7 +66,13 @@ async function refreshHot(){
    const items=cleanFeed((await res.json()).data)
    if(!items.length)throw Error()
    feedData[k]={items,time:Date.now()}
-  }catch{hotErrors.push(k)}
+  }catch{
+   try{
+    const daily=await dailyFeed(k)
+    if(!feedData[k]||daily.time>=feedData[k].time)feedData[k]=daily
+    else hotErrors.push(k)
+   }catch{hotErrors.push(k)}
+  }
  }))
  try{const {local,...cache}=feedData;localStorage.setItem(cacheName,JSON.stringify(cache))}catch{}
  hotBusy=false;hotRender()
@@ -62,7 +82,7 @@ function hotPaste(){
  if(hasCredential(val))return alert('请移除凭据，只粘贴公开标题。')
  const items=cleanFeed(val.split('\n').map(title=>({title})))
  if(!items.length)return
- feedData.local={items,time:Date.now()};hotSource='local';hotGroup='';hotSearch='';hotRender()
+ feedData.local={items,time:Date.now()};savedOnly=false;hotSource='local';hotGroup='';hotSearch='';hotRender()
 }
 // 旧版词表按当前心理角度精简，保留两个独立分数及双阈值。
 function pipelineScore(t,p){
@@ -103,7 +123,34 @@ function assess(lens,source,edited){
  const score=values.reduce((sum,v,j)=>sum+v*scoreModes[0][j][1],0)*2/9
  return {id,dy:dyPredict(title),prior:pipelineScore(title,principle),group,principle,title,scene,action,limit,values,score,refs:[source],lens,match:keyword}
 }
+let savedOnly=false
+function pitchRecords(){
+ try{
+  const items=JSON.parse(s.scPitches||'[]')
+  return items.slice(0,100).flatMap(v=>{
+   const lens=lenses.find(l=>l[2]===v?.principle&&l[0]===v.group)
+   const ref=cleanFeed([v?.ref])[0]
+   if(!lens||!ref||!Object.hasOwn(feeds,v.ref.k)||typeof v.title!=='string'||!Array.isArray(v.values)||v.values.length!==7||!v.values.every(x=>Number.isInteger(x)&&x>=0&&x<=5))return []
+   const source={...ref,k:v.ref.k,rank:Number(v.ref.rank)||1,time:Number(v.ref.time)||0,archive:v.ref.archive===true}
+   const id=JSON.stringify([lens[2],source.k,source.title])
+   return [{id,lens,ref:source,title:v.title,principle:v.principle,group:v.group,values:v.values,manual:!!v.manual}]
+  })
+ }catch{return []}
+}
+function keepPitch(h){
+ const {title,values,principle,group,manual}=h
+ const records=pitchRecords().filter(v=>v.id!==h.id)
+ s.scPitches=JSON.stringify([{title,values,principle,group,manual,ref:h.refs[0]},...records.map(({id,lens,...rest})=>rest)].slice(0,100))
+ tuned.set(h.id,{title,values});save()
+}
 function buildHot(){
+ const saved=pitchRecords()
+ tuned.clear()
+ for(const v of saved)tuned.set(v.id,v)
+ if(savedOnly){
+  hotRows=saved.map(v=>({...assess(v.lens,v.ref),manual:v.manual})).filter(h=>(!hotSource||h.refs[0].k===hotSource)&&(!hotGroup||h.group===hotGroup)&&(h.title+h.principle+h.refs[0].title).includes(hotSearch))
+  sortHot();hotPick=0;return
+ }
  const groups=new Map()
  for(const [k,feed] of Object.entries(feedData)){
   if(hotSource&&k!==hotSource)continue
@@ -111,7 +158,7 @@ function buildHot(){
    if(/伤亡|遇难|性侵|杀人|自杀|自残|去世|猝死|遇害|强奸|坠亡|地震|失踪|霸凌/.test(item.title))continue
    const lens=lenses.find(v=>v[1].test(item.title))
    if(!lens||(hotGroup&&lens[0]!==hotGroup)||!item.title.toLowerCase().includes(hotSearch.toLowerCase())&&!lens.slice(2,4).join('').toLowerCase().includes(hotSearch.toLowerCase()))continue
-   const ref={...item,k,time:feed.time}
+   const ref={...item,k,time:feed.time,archive:feed.archive}
    if(!groups.has(lens))groups.set(lens,assess(lens,ref))
    else groups.get(lens).refs.push(ref)
   }
@@ -128,7 +175,7 @@ function sortHot(){
  hotRows.sort((a,b)=>(hotOrder==='dy'?b.dy.score-a.dy.score||b.dy.quality-a.dy.quality:hotOrder==='score'?b.score-a.score:hotOrder==='prior'?b.prior.sum-a.prior.sum:0)||a.refs[0].rank-b.refs[0].rank)
 }
 function hotRef(r){
- const label=feeds[r.k]+' #'+r.rank+' · '+esc(r.title)
+ const label=feeds[r.k]+(r.archive?' 归档 #':' #')+r.rank+' · '+esc(r.title)
  return r.link?'<a href="'+esc(r.link).replaceAll('"','&quot;')+'" rel="noopener noreferrer" target="_blank">'+label+' ↗</a>':label
 }
 function hotWhen(t){return new Date(t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})}
@@ -148,10 +195,10 @@ function hotRender(){
  <div class="row"><input id="titleProbe" type="text" maxlength="120" style="flex:1;min-width:140px;padding:10px;border:1px solid #ddd;border-radius:10px" placeholder="输入自己的标题，独立测分" aria-label="自选标题"><button onclick="testHeading()">测抖音潜力</button></div><div id="dyPreview"></div>
  <div class="hotFeeds">${Object.entries(feeds).filter(([k])=>k!=='local'||feedData.local).map(([k,v])=>{
   const d=feedData[k]
-  return `<div><b>${v}　${d?d.items.length+' 条':'—'}</b><small>${hotErrors.includes(k)?'获取失败 · '+(d?'上次 ':''):''}${d?hotWhen(d.time)+(Date.now()-d.time>3600000?' · 旧榜':''):hotBusy?'连接中':'暂无数据'}</small></div>`
+  return `<div><b>${v}　${d?d.items.length+' 条':'—'}</b><small>${d?.archive?'<a target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline" href="https://github.com/'+mirrors[k]+'">日榜归档</a> · ':''}${hotErrors.includes(k)?'获取失败 · '+(d?'上次 ':''):''}${d?hotWhen(d.time)+(Date.now()-d.time>3600000?' · 旧榜':''):hotBusy?'连接中':'暂无数据'}</small></div>`
  }).join('')}</div>
- <p>通过 60s 读取公开榜单，时间为本机获取时间。按关键词匹配心理角度，同一角度合并。原榜只作选题线索，请核实事件，避免诊断当事人。</p>
- <div class="row"><select aria-label="榜单" onchange="hotSource=this.value;hotRender()">${options([['','所有平台'],...Object.entries(feeds)],hotSource)}</select>
+ <p>优先读取 60s 榜单，失败时使用 24 小时内的公开日榜归档。归档显示来源更新时间与收录顺序，其余显示抓取时间。按关键词匹配心理角度，同一角度合并。原榜只作选题线索，请核实事件，避免诊断当事人。</p>
+ <div class="row"><button onclick="savedOnly=!savedOnly;hotSearch='';hotGroup='';hotSource='';hotRender()">${savedOnly?'返回热榜':'我的选题草稿'}</button><select aria-label="榜单"  onchange="hotSource=this.value;hotRender()">${options([['','所有平台'],...Object.entries(feeds)],hotSource)}</select>
  <select aria-label="心理方向" onchange="hotGroup=this.value;hotRender()">${options([['','全部方向'],...[...new Set(lenses.map(v=>v[0]))].map(v=>[v,v])],hotGroup)}</select>
  <select aria-label="排序" onchange="hotOrder=this.value;hotRender()">${options([['dy','抖音潜力 / 100'],['score','科普分 / 10'],['prior','旧版推荐 / 100'],['rank','按原榜位']],hotOrder)}</select>
  <input type="search" aria-label="搜索热点" placeholder="搜原题或心理原理" oninput="hotSearch=this.value.trim();buildHot();hotResults()"></div>
@@ -171,24 +218,25 @@ function manualAngle(){
  const [k,j]=document.querySelector('#allHot').value.split('_')
  if(!feedData[k])return
  const item=feedData[k].items[j],lens=lenses[+document.querySelector('#newLens').value]
- hotRows.unshift({...assess(lens,{...item,k,time:feedData[k].time}),manual:true})
- hotChoose(0)
+ hotRows.unshift({...assess(lens,{...item,k,time:feedData[k].time,archive:feedData[k].archive}),manual:true})
+ keepPitch(hotRows[0]);hotChoose(0)
 }
 function editPitch(){
  const title=document.querySelector('#editHot').value.trim()
  if(!title||hasCredential(title))return alert('请填写不含凭据的标题。')
  const h=hotRows[hotPick]
  Object.assign(h,assess(h.lens,h.refs[0],title),{refs:h.refs})
- tuned.set(h.id,{title,values:h.values})
+ keepPitch(h)
  sortHot()
  hotChoose(hotRows.indexOf(h))
  if(innerWidth>760)document.querySelector('.hotList [aria-pressed=true]').scrollIntoView({block:'nearest'})
 }
 function hotResults(){
  const el=document.querySelector('#hotResults')
+ if(!hotRows.length&&savedOnly){el.innerHTML='<p>没有符合筛选的草稿。试试返回热榜，选择一个题目存草稿。</p>';return}
  if(!hotRows.length){el.innerHTML='<div class="why">'+(hotBusy?'正在读取榜单…':'暂无匹配。可调整筛选、重新抓取，或在下方粘贴公开热词。')+'</div>';return}
  const h=hotRows[hotPick]
- el.innerHTML=`<div class="hotGrid"><section><h3>${hotRows.length} 个心理角度</h3><div class="hotList">${hotRows.map((v,j)=>`<button aria-pressed="${j===hotPick}" onclick="hotChoose(${j})"><b>${esc(v.title)}</b><strong>${hotOrder==='score'?v.score.toFixed(1):hotOrder==='prior'?v.prior.sum:hotOrder==='rank'?'#'+v.refs[0].rank:v.dy.score}</strong><small>${feeds[v.refs[0].k]} #${v.refs[0].rank}　${esc(v.refs[0].title)}</small></button>`).join('')}</div></section>
+ el.innerHTML=`<div class="hotGrid"><section><h3>${hotRows.length} 个${savedOnly?'已存草稿':'心理角度'}</h3><div class="hotList">${hotRows.map((v,j)=>`<button aria-pressed="${j===hotPick}" onclick="hotChoose(${j})"><b>${esc(v.title)}</b><strong>${hotOrder==='score'?v.score.toFixed(1):hotOrder==='prior'?v.prior.sum:hotOrder==='rank'?'#'+v.refs[0].rank:v.dy.score}</strong><small>${feeds[v.refs[0].k]}${v.refs[0].archive?' 归档':''} #${v.refs[0].rank}　${esc(v.refs[0].title)}</small></button>`).join('')}</div></section>
  <article class="card" id="pitch"><small>${h.group}　 /　 ${h.principle} · 待查证</small><h2>${esc(h.title)}</h2>
  <details><summary>改标题，重新评分</summary><div class="row"><input id="editHot" maxlength="80" aria-label="修改选题标题"><button onclick="editPitch()">重新评分</button></div></details>
  ${dyPanel(h.dy)}
@@ -197,8 +245,8 @@ function hotResults(){
  <details><summary>旧流程 · ${h.prior.tier}　${h.prior.total}/25　推荐 ${h.prior.sum}/100</summary><p>${h.prior.why}</p><small>沿用旧版双阈值，词表针对当前心理角度调整。18 分且推荐 70 分起优先，15 分且推荐 55 分起备选。</small></details>
  <div class="title"><b>科普稿人工评分 · 独立于 V2</b><strong id="hotGrade"></strong></div>
  ${scoreModes[0].map(([name,w],j)=>`<label class="hotBar">${name} ×${w}<input type="range" min="0" max="5" value="${h.values[j]}" oninput="hotGrade(true)"><output></output></label>`).join('')}
- <p>初评依据　${h.manual?'手选方向':('命中「'+esc(h.match)+'」')} · ${h.values[0]===5?'有明确代入词':'可加具体身份'} · ${h.values[1]>=4?'有反差或疑问':'可再强化反差'} · ${h.values[2]===4?'有可执行动作':'可增加对照步骤'}</p><small>按标题代入感、反差词、场景和可执行动作等规则估算。金句和原创性待成稿复评。各项 0–5，按权重求和 × 2 ÷ 9，非播放概率。调分保留到刷新网页，导出或建单可留存。</small>
- <div class="row"><button class="primary" onclick="hotCreate()">新建抖音制片单 →</button><button onclick="hotExport()">导出选题</button></div></article></div>`
+ <p>初评依据　${h.manual?'手选方向':('命中「'+esc(h.match)+'」')} · ${h.values[0]===5?'有明确代入词':'可加具体身份'} · ${h.values[1]>=4?'有反差或疑问':'可再强化反差'} · ${h.values[2]===4?'有可执行动作':'可增加对照步骤'}</p><small>按标题代入感、反差词、场景和可执行动作等规则估算。金句和原创性待成稿复评。各项 0–5，按权重求和 × 2 ÷ 9，非播放概率。手选角度、改标题或调分自动存入我的选题草稿，保留最近 100 条并随工作台备份。</small>
+ <div class="row"><button onclick="keepPitch(hotRows[hotPick]);this.textContent='已存草稿'">存草稿</button><button class="primary" onclick="hotCreate()">新建抖音制片单 →</button><button onclick="hotExport()">导出选题</button></div></article></div>`
  document.querySelector('#editHot').value=h.title
  hotGrade()
 }
@@ -214,7 +262,7 @@ function hotGrade(remember=false){
  const score=(values.reduce((sum,v,j)=>sum+v*scoreModes[0][j][1],0)*2/9).toFixed(1)
  if(remember){
   const h=hotRows[hotPick]
-  h.values=values;h.score=+score;tuned.set(h.id,{title:h.title,values})
+  h.values=values;h.score=+score;keepPitch(h)
   if(hotOrder==='score')document.querySelector('.hotList [aria-pressed=true] strong').textContent=score
  }
  document.querySelector('#hotGrade').textContent=score+' / 10'
@@ -222,7 +270,7 @@ function hotGrade(remember=false){
 }
 function hotNotes(){
  const h=hotRows[hotPick],{score,values}=hotGrade()
- return [h.title,h.group+' · '+h.principle+'（待核查）',h.scene,h.action,h.limit,h.dy.summary,h.dy.tip,'旧流程 '+h.prior.tier+' · '+h.prior.total+'/25 · 推荐 '+h.prior.sum+'/100 · '+h.prior.why,'选题评分 '+score+'/10 · '+scoreModes[0].map(([label],j)=>label+' '+values[j]).join(' / '),...h.refs.map(r=>feeds[r.k]+' #'+r.rank+' '+hotWhen(r.time)+' '+r.title+' '+r.link)].join('\n')
+ return [h.title,h.group+' · '+h.principle+'（待核查）',h.scene,h.action,h.limit,h.dy.summary,h.dy.tip,'旧流程 '+h.prior.tier+' · '+h.prior.total+'/25 · 推荐 '+h.prior.sum+'/100 · '+h.prior.why,'选题评分 '+score+'/10 · '+scoreModes[0].map(([label],j)=>label+' '+values[j]).join(' / '),...h.refs.map(r=>feeds[r.k]+(r.archive?' 归档 #':' #')+r.rank+' '+hotWhen(r.time)+' '+r.title+' '+r.link)].join('\n')
 }
 function hotExport(){download('心理热点选题.md',hotNotes())}
 function hotCreate(){
@@ -231,12 +279,12 @@ function hotCreate(){
  const i=Math.max(11,...filmList())+1
  const notes=hotNotes()
  if(hasCredential(notes))return alert('请移除疑似凭据。')
- Object.assign(s,{['scProd'+i+'_snapshot']:JSON.stringify({version:'V2',score:h.dy.score,labels:h.dy.labels,points:h.dy.points,quality:h.dy.quality,priority:h.dy.priority}),['scProd'+i+'_forecast']:h.title,['scProd'+i+'_wide']:false,['scTitle'+i]:h.title,['scRef'+i]:notes,['scAngle'+i]:h.scene,['scProd'+i+'_limit']:h.limit,['scSource'+i]:'待查证：'+h.principle+'。请补原始研究、适用条件及反例。热榜不是科学证据。',['scText'+i]:[h.title,h.scene,'待核实：这个现象能否用'+h.principle+'解释？',h.action,h.limit].join('\n')})
+ Object.assign(s,{['scProd'+i+'_snapshot']:JSON.stringify({version:'V2',rubric:h.values,score:h.dy.score,labels:h.dy.labels,points:h.dy.points,quality:h.dy.quality,priority:h.dy.priority}),['scProd'+i+'_forecast']:h.title,['scProd'+i+'_wide']:false,['scTitle'+i]:h.title,['scRef'+i]:notes,['scAngle'+i]:h.scene,['scProd'+i+'_limit']:h.limit,['scSource'+i]:'待查证：'+h.principle+'。请补原始研究、适用条件及反例。热榜不是科学证据。',['scText'+i]:[h.title,h.scene,'待核实：这个现象能否用'+h.principle+'解释？',h.action,h.limit].join('\n')})
  filmSelect(i)
 }
 function hotStart(){
  hotRender()
- if(!hotBusy&&['douyin','weibo','zhihu'].some(k=>!feedData[k]||Date.now()-feedData[k].time>1800000))refreshHot()
+ if(!hotBusy&&Date.now()>nextAuto&&['douyin','weibo','zhihu'].some(k=>!feedData[k]||Date.now()-feedData[k].time>1800000))refreshHot()
 }
 
 const dyWords=[
@@ -535,6 +583,7 @@ function dyPanel(d){
  return `<section class="dyPanel"><div class="title"><b>抖音潜力　${d.score} / 100</b><span>优先级 ${d.priority} · 内容 ${d.tier} 级</span></div>
  ${dyLabels.map((v,i)=>`<div class="dyRow"><span>${v}</span><meter min="0" max="${d.bands[i][2]}" value="${d.points[i]}"></meter><b>${d.labels[i]}</b><span>${d.points[i]} / ${d.bands[i][2]}</span></div>`).join('')}
  <p>${d.tip}</p><small>V2 标题规则估算，未读取成片或账号数据。分数不是推荐概率。</small>
+ ${pastResults(d)}
  <details><summary>评分依据与旧版播放分档</summary><p>${scoreModes[1].map(([v,w],i)=>v+' '+d.dims[i]+'×'+w).join(' · ')}。内容分 ${d.quality}/10。</p>
  <p>六项按低、中、高档计分，合计除以 125 再乘 100。内容分 ≥ 6 且留存、完播均高才优先；≥ 4.5 且留存不低为中。</p>
  <p>旧版假设区间　${d.pool} 播放。仅由内容分映射，未经账号校准，不代表平台流量池或实际播放预报。</p></details></section>`

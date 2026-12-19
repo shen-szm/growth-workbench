@@ -152,6 +152,33 @@ function shotPanel(rows,n){
  <div class="pair">${order[n].map(key=>field(key,labels[key])).join('')}<div class="why"><b>制作指令 · 随镜头更新</b><p id="filmPrompt"></p><button onclick="copyShot(this)">复制指令</button></div></div>
  <label><input type="checkbox" id="shotOK" ${r.ok?'checked':''} onchange="changeShot(${k},'ok',this.checked)"> 本镜素材、口播与画面已核对</label>`
 }
+function filmRates(i){
+ const v=m=>s['scM'+i+'_1_'+m]
+ return [8,2,6,3,4,7].map(m=>{
+  if(!Number.isFinite(v(m))||v(m)<0)return null
+  if(m===8||m===2)return v(m)<=100?v(m):null
+  return Number.isFinite(v(0))&&v(0)>0?100*v(m)/v(0):null
+ })
+}
+function pastResults(d,exclude){
+ const samples=dyLabels.map(()=>[])
+ let count=0
+ for(const i of filmList()){
+  if(i===exclude||!isShort(i)||filmName(i)!==s['scProd'+i+'_forecast']||!String(s['scLink'+i]||'').trim())continue
+  let old
+  try{old=JSON.parse(s['scProd'+i+'_snapshot'])}catch{continue}
+  if(old?.version!=='V2'||!Array.isArray(old.labels)||old.labels.length!==6)continue
+  const rates=filmRates(i)
+  if(!rates.some(Number.isFinite))continue
+  count++
+  rates.forEach((v,j)=>{if(v!==null&&old.labels[j]===d.labels[j])samples[j].push(v)})
+ }
+ return '<details><summary>我的 72 小时对照 · '+count+' 条可用记录</summary><p>仅统计本机已填发布记录、标题未改且有 V2 快照的其他抖音稿。每项单独匹配相同预测等级，满 5 条显示实测中位数。只供对照，不调整模型。</p>'+samples.map((a,j)=>{
+  a.sort((x,y)=>x-y)
+  const n=a.length
+  return '<div>'+dyLabels[j]+' · '+d.labels[j]+'档　'+(n<5?n+' / 5 条，样本不足':((a[Math.floor(n/2)]+a[Math.floor((n-1)/2)])/2).toFixed(2)+'%（'+n+' 条）')+'</div>'
+ }).join('')+'</details>'
+}
 function compareFilm(i){
  const original=fget('forecast')
  if(!original)return ''
@@ -159,13 +186,9 @@ function compareFilm(i){
  try{d=JSON.parse(fget('snapshot','null'))}catch{}
  const saved=d?.version==='V2'&&Number.isFinite(d.score)&&Array.isArray(d.labels)&&d.labels.length===6&&d.labels.every(v=>['高','中','低'].includes(v))
  if(!saved)d=dyPredict(String(original))
- const v=m=>s['scM'+i+'_1_'+m]
- const actual=[8,2,6,3,4,7].map(m=>{
-  if(!Number.isFinite(v(m)))return '—'
-  if(m===8||m===2)return v(m)<=100?v(m)+'%':'请核对'
-  return v(0)>0?(100*v(m)/v(0)).toFixed(2)+'%':'—'
- })
- return '<h3>原选题预测与 72 小时实测</h3><p>'+esc(original)+(saved?' · V2 建单快照 ':' · V2 重算 ')+d.score+' 分'+(original!==filmName(i)?' · 标题已修改，保留原预测':'')+'</p><div class="metrics">'+dyLabels.map((v,j)=>'<span>'+v+' · 预测'+d.labels[j]+'<br><b>实测 '+actual[j]+'</b></span>').join('')+'</div><small>互动数据按播放量计算，缺失显示 —。预测等级不能直接换算成百分比。</small>'
+ const rubric=saved&&Array.isArray(d.rubric)&&d.rubric.length===7&&d.rubric.every(x=>Number.isInteger(x)&&x>=0&&x<=5)?'<details><summary>建单时的科普评分　'+(d.rubric.reduce((a,x,j)=>a+x*scoreModes[0][j][1],0)*2/9).toFixed(1)+'/10</summary>'+d.rubric.map((x,j)=>scoreModes[0][j][0]+' '+x).join(' · ')+'</details>':''
+ const actual=filmRates(i).map(v=>v===null?'—':+v.toFixed(2)+'%')
+ return '<h3>原选题预测与 72 小时实测</h3><p>'+esc(original)+(saved?' · V2 建单快照 ':' · V2 重算 ')+d.score+' 分'+(original!==filmName(i)?' · 标题已修改，保留原预测':'')+'</p>'+rubric+pastResults(d,i)+'<div class="metrics">'+dyLabels.map((v,j)=>'<span>'+v+' · 预测'+d.labels[j]+'<br><b>实测 '+actual[j]+'</b></span>').join('')+'</div><small>互动数据按播放量计算，缺失显示 —。预测等级不能直接换算成百分比。</small>'
 }
 function filmReview(i){
  return '<section id="compareFilm">'+compareFilm(i)+'</section><div class="pair">'+filmTimes.map((t,k)=>'<details '+(k<2?'open':'')+'><summary>'+t+'</summary><div class="metrics">'+filmMetrics.map((a,m)=>{
