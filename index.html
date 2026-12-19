@@ -58,6 +58,14 @@ body{background:#f6f5f2;color:#333747;font:15px/1.65 "Microsoft YaHei UI","Micro
 .lineup{grid-template-columns:43% 57%;margin-top:2px}.lineup strong,.lineup button{font-size:13px;text-align:left;padding:9px 5px}.lineup small{display:inline;margin-left:7px}.lineup i{display:inline-grid;margin:0 8px 0 0;vertical-align:middle}.lineup button:before{display:none}
 .brief{grid-template-columns:1fr;padding:16px;gap:12px}.brief h2{font-size:18px}.scrub{margin:8px auto}.brief li{gap:8px}.brief ol{padding:4px 8px}
 }
+.cinema{overflow-wrap:anywhere}.cinema .title{gap:12px}.cinema select,.cinema input:not([type=checkbox]){max-width:100%;min-width:0;padding:8px;border-radius:9px;border:1px solid #cccac4;background:white}
+.cinema #newBox{margin:10px 0;color:#57566b}.cinema summary{cursor:pointer;padding:8px 0;font-weight:600}
+.process{background:#394d4a;color:#fff;padding:20px 24px;border-radius:18px;margin:14px 0}.process .title{margin:0 0 16px}.process select{font-weight:600;color:#293f3b}
+.filmAxis{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}.filmAxis button{background:#ffffff0d;color:#f4f3ed;padding:10px 0;border:0;border-radius:10px;font-size:14px}
+.filmAxis button:hover{background:#ffffff25}.filmAxis button b{display:block;color:#c8dbd4;font-size:12px}.filmAxis button[aria-pressed=true]{background:#f2d6ba;color:#452e20}.filmAxis button[aria-pressed=true] b{color:inherit}
+.roll{display:flex;gap:4px;overflow:auto;padding:10px 0 18px;position:relative}.roll button{flex:1 0 110px;text-align:left;background:#e9e7f0;color:#474463;border-radius:6px;border:0;border-bottom:4px solid #a09bb8}.roll small{display:block;color:inherit}.roll .ready{border-color:#4f8561}.roll .selected{background:#4c4764;color:white}
+.filmBody .row input[type=number]{width:80px}.filmBody .pair{margin:14px 0;align-items:start}.filmBody .sf{margin:10px 0}.filmBody .why{margin:12px 0}.filmBody .why p{white-space:pre-line;color:#324e4a}.filmBottom{border-top:1px solid #e0ded8;padding-top:15px;margin-top:22px}.cinema .primary{background:#395952;color:white}.cinema button:disabled{opacity:.48;cursor:default}.cinema>p{font-size:13px}
+@media(max-width:700px){.filmAxis{grid-template-columns:repeat(3,1fr)}.filmAxis button b{display:inline;margin-right:6px}.process{padding:14px}.filmBody .pair{display:block}.cinema .title{flex-wrap:wrap}.process .title{font-size:13px}.cinema button{font-size:13px}.filmBody .metrics{grid-template-columns:repeat(2,1fr)}}
 </style>
 <header><div class="bar"><div class="row"><span class="logo">◎</span><strong>眼见实验室</strong></div><nav></nav></div></header>
 <main><div id="sub"></div><div id="app"></div><footer class="row"><span id="status">仅保存在此浏览器，换设备前请导出备份</span><button onclick="backup()">导出备份</button><button onclick="document.querySelector('#file').click()">恢复备份</button><input id="file" type="file" accept=".json" hidden></footer></main>
@@ -102,7 +110,7 @@ const jobs=[
 const links=[null,['Excel 练习','https://support.microsoft.com/zh-cn/excel'],['SQLBolt','https://sqlbolt.com/'],['SQL 练习','https://www.sql-practice.com/'],['Figma Learn','https://help.figma.com/'],['原型设计','https://help.figma.com/'],null,['pandas 教程','https://pandas.pydata.org/docs/getting_started/intro_tutorials/'],['LeRobot','https://github.com/huggingface/lerobot'],null,['MDN','https://developer.mozilla.org/zh-CN/'],null]
 const robot='<svg viewBox="0 0 320 210" aria-hidden="true"><defs><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#8794ad" opacity=".35"/></pattern><linearGradient id="metal" x2=".4" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#aaaec4"/></linearGradient></defs><rect width="320" height="210" fill="url(#dots)"/><g fill="none" stroke="#927f90" opacity=".55"><ellipse cx="160" cy="111" rx="143" ry="54" transform="rotate(-23 160 111)" stroke-dasharray="5 6"/><circle cx="160" cy="108" r="91"/></g><ellipse cx="160" cy="190" rx="73" ry="9" fill="#9e95a6"/><g fill="url(#metal)"><rect x="114" y="122" width="92" height="65" rx="28"/><rect x="84" y="132" width="24" height="42" rx="12" transform="rotate(20 96 153)"/><rect x="212" y="132" width="24" height="42" rx="12" transform="rotate(-20 224 153)"/><g transform="rotate(-7 160 88)"><path stroke="#9d92a7" stroke-width="5" d="M160 50V25"/><circle cx="160" cy="22" r="8" fill="#ca907b"/><rect x="79" y="74" width="162" height="37" rx="13"/><rect x="90" y="40" width="140" height="96" rx="37"/><rect x="101" y="53" width="118" height="68" rx="29" fill="#48495d"/><path d="M134 80v13m52-13v13" stroke="#efcbbe" stroke-width="10" stroke-linecap="round"/><path d="M153 98q7 7 14 0" fill="none" stroke="#efcbbe" stroke-width="3"/></g></g><rect x="143" y="148" width="34" height="12" rx="6" fill="#695868"/><circle cx="151" cy="154" r="3" fill="#edb4a0"/></svg>'
 const app=document.querySelector('#app'),key='growth-workbench-v1',statusEl=document.querySelector('#status')
-let s={},tab=location.hash==='#map'?15:6,w=0
+let s={},tab=location.hash==='#map'?15:location.hash==='#studio'?16:6,w=0
 try{s=JSON.parse(localStorage.getItem(key))||{}}catch{}
 w=Number(s.week)||0
 function hasCredential(value){
@@ -111,7 +119,7 @@ function hasCredential(value){
 }
 function save(){if(hasCredential(s)){statusEl.textContent='检测到疑似凭据，未保存，请删除后再试。';return}try{localStorage.setItem(key,JSON.stringify(s));statusEl.textContent='已保存到当前浏览器'}catch{statusEl.textContent='浏览器未允许保存，请导出备份'}}
 function esc(t){return String(t??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
-function go(t,i=tab===4&&t===0?preview:w){clockPos=0;if(tab===6&&[8,10,13].includes(t))s.scPick=displayed;if(t===6&&tab!==6)shownWeek=[8,10,13].includes(tab)?targetWeek(pickScience()):null;preview=null;if((t===15)!==(tab===15))history.pushState({lane,month,tab:t,week:i},'',location.pathname+location.search+(t===15?'#map':''));tab=t;w=i;s.week=w;save();draw();scrollTo(0,0)}
+function go(t,i=tab===4&&t===0?preview:w){clockPos=0;if(tab===6&&[8,10,13].includes(t))s.scPick=displayed;if(t===6&&tab!==6)shownWeek=[8,10,13].includes(tab)?targetWeek(pickScience()):null;preview=null;if(t!==tab&&[t,tab].some(v=>v===15||v===16))history.pushState({lane,month,tab:t,week:i},'',location.pathname+location.search+(t===15?'#map':t===16?'#studio':''));tab=t;w=i;s.week=w;save();draw();scrollTo(0,0)}
 function count(i){return [0,1,2].filter(j=>s['t'+i+'_'+j]).length}
 function check(k,t,detail){return '<label class="check"><input type="checkbox" '+(s[k]?'checked':'')+' onchange="toggle(this,\''+k+'\')"><span><b>'+t+'</b><small>'+detail+'</small></span></label>'}
 function toggle(el,k){if(tab===4)preview=Number(k.slice(1,k.indexOf("_")));s[k]=el.checked;save();let y=scrollY;draw();scrollTo(0,y);document.querySelectorAll('.check input')[tab!==2?Number(k.slice(-1)):Number(k.slice(1))]?.focus({preventScroll:true})}
@@ -128,6 +136,7 @@ el.focus({preventScroll:true});el.scrollIntoView({block:'center',behavior:'smoot
 function draw(){
  stopStory()
 navigation()
+if(tab===16)return production()
 if(tab===15)return growthMap()
 if(tab>=6){science();organize();return}
 let p=plans[w],total=plans.reduce((a,b,i)=>a+count(i),0),next=plans.findIndex((_,i)=>count(i)<3)
@@ -141,7 +150,7 @@ if(tab===3)app.innerHTML='<h1>深圳岗位跟进</h1><p>原岗位与 10 个参�
 
 function download(name,data){if(hasCredential(data)){alert("疑似包含凭据，已阻止导出。请先移除敏感内容。");return}let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 function backup(){download('工作台进度.json',JSON.stringify({version:1,state:s}))}
-document.querySelector('#file').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text()),o=data.state;if((o?.scDate&&!/^\d{4}-\d\d-\d\d$/.test(o.scDate))||data.version!==1||!o||!Number.isInteger(o.week??0)||(o.week??0)<0||(o.week??0)>11||Object.entries(o).some(([k,v])=>!(/^(sc(?:Date|Pick|Pool|Archive|MediaNotes|(?:Drop|Beat|Variant|Title|Alt|Angle|Source|Text|AI|Post|Link|Feedback|Trial|Check|M|Ref|Custom|Learn|Mode|Dim|Lock)[0-9_]+|Psych[0-9]+_(?:Title|Case|Proof|Guess|Register|Retro))|route[0-4][0-5]|start|week|case|x[0-4][0-5]|z[0-4][0-9]{1,2}|[njpdfvabc]\d+|t\d+_[012])$/.test(k))||!['string','number','boolean'].includes(typeof v)))throw Error();if(o.scArchive)o.scArchive=JSON.stringify(JSON.parse(o.scArchive).map(cleanTopic));if(hasCredential(o))throw Error();if(confirm('用备份替换当前进度和笔记？')){s=o;go(6,s.week||0)}}catch{alert('无法读取，请使用工作台导出的 JSON 备份。')}e.target.value=''}
+document.querySelector('#file').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text()),o=data.state;if((o?.scDate&&!/^\d{4}-\d\d-\d\d$/.test(o.scDate))||data.version!==1||!o||!Number.isInteger(o.week??0)||(o.week??0)<0||(o.week??0)>11||Object.entries(o).some(([k,v])=>!(/^(sc(?:Film|Prod[0-9]{1,7}_[a-zA-Z0-9]+|Date|Pick|Pool|Archive|MediaNotes|(?:Drop|Beat|Variant|Title|Alt|Angle|Source|Text|AI|Post|Link|Feedback|Trial|Check|M|Ref|Custom|Learn|Mode|Dim|Lock)[0-9_]+|Psych[0-9]+_(?:Title|Case|Proof|Guess|Register|Retro))|route[0-4][0-5]|start|week|case|x[0-4][0-5]|z[0-4][0-9]{1,2}|[njpdfvabc]\d+|t\d+_[012])$/.test(k))||!['string','number','boolean'].includes(typeof v)))throw Error();if(o.scArchive)o.scArchive=JSON.stringify(JSON.parse(o.scArchive).map(cleanTopic));if(hasCredential(o))throw Error();if(confirm('用备份替换当前进度和笔记？')){s=o;go(6,s.week||0)}}catch{alert('无法读取，请使用工作台导出的 JSON 备份。')}e.target.value=''}
 function outline(){download('作品集文案.md',pages.map((v,i)=>'## P'+(i+1)+' '+v.replace('|',' · ')+'\n\n'+(s['d'+i]||'待补充')).join('\n\n'))}
 function csv(){let seed=37,r=()=>((seed=seed*16807%2147483647)/2147483647),n=a=>Math.floor(r()*a),rows=['task_id,device_id,operator_id,task_type,duration_sec,valid_duration_sec,quality_status,error_type,created_at'];for(let i=1;i<=1000;i++){let d=n(8),t=n(3),len=60+n(300),bad=r()<.06+.06*t+(d===3?.2:0);rows.push([i,'D'+(d+1),'U'+(n(16)+1),['抓取','整理','放置'][t],len,Math.floor(len*(bad?.35+r()*.45:.9+r()*.1)),bad?'返工':'通过',bad?['缺帧','时间错位','未完成'][n(3)]:'无','2026-11-'+String(1+n(30)).padStart(2,'0')].join(','))}download('RoboData-模拟首次质检.csv','\uFEFF'+rows.join('\r\n'))}
 const why=[
@@ -239,7 +248,7 @@ function schedule(){
  for(let i=0;i<4;i++)rows.push([2*i,7*i+2],[2*i+1,7*i+4],[8+i,7*i+6])
  return rows
 }
-function boardTitle(i){return s['scTitle'+i]?.trim()||(i<8?topics[i][0]:deep[i-8])}
+function boardTitle(i){return String(s['scTitle'+i]??'').trim()||(i<8?topics[i][0]:deep[i-8])}
 function done(i){return checks.filter((_,k)=>s['scCheck'+i+'_'+k]).length}
 function targetDate(i){
  let d=new Date((s.scDate||'2026-12-21')+'T12:00:00')
@@ -259,7 +268,7 @@ function firstAssets(){return '<div class="row"><a class="primary asset" href="w
 const areas=[
  ['首页',[[6,'工作台']]],
  ['成长地图',[[15,'半年路径']]],
- ['视频创作',[[7,'选题库'],[8,'脚本制作'],[13,'心理选题'],[5,'案例练习']]],
+ ['视频创作',[[16,'制片室'],[7,'选题库'],[8,'脚本制作'],[13,'心理选题'],[5,'案例练习']]],
  ['发布与复盘',[[9,'排期'],[10,'数据复盘']]],
  ['学习与素材',[[12,'学习资源'],[14,'本地资料'],[11,'运营手册']]],
  ['求职计划',[[4,'路线图'],[0,'每周任务'],[1,'能力对照'],[2,'作品集'],[3,'岗位跟进']]]]
@@ -303,7 +312,7 @@ const paths=[
 let lane=history.state?.lane??0,month=history.state?.month??0
 window.addEventListener('popstate',({state})=>{
  lane=state?.lane??0;month=state?.month??0
- tab=location.hash==='#map'?15:(state?.tab??6)
+ tab=location.hash==='#map'?15:location.hash==='#studio'?16:(state?.tab??6)
  w=state?.week??w;preview=null;draw()
 })
 function growthMap(){
@@ -328,7 +337,7 @@ function selectPath(i,j,slider=false){
 }
 function navigation(){
  const section=areas.findIndex(a=>a[1].some(([v])=>v===tab))
- document.querySelector('nav').innerHTML=areas.map(([label,list],j)=>'<button aria-pressed="'+(section===j)+'" onclick="go('+(j===2?8:list[0][0])+')">'+label+'</button>').join('')
+ document.querySelector('nav').innerHTML=areas.map(([label,list],j)=>'<button aria-pressed="'+(section===j)+'" onclick="go('+(list[0][0])+')">'+label+'</button>').join('')
  document.querySelector('#sub').innerHTML=section&&tab!==15?areas[section][1].map(([v,name])=>'<button class="'+(tab===v?'on':'')+'" onclick="go('+v+')">'+name+'</button>').join(''):''
  app.dataset.page=tab
 }
@@ -496,7 +505,7 @@ const mit='https://people.csail.mit.edu/fredo/comp-photo-book/12-video-01-motion
 const readings=[mit,...["https://openaccess.thecvf.com/content/CVPR2025/papers/Hahn_Order-One_Rolling_Shutter_Cameras_CVPR_2025_paper.pdf#page=1","https://pmc.ncbi.nlm.nih.gov/articles/PMC23788/","https://www.sony.com/electronics/support/camcorders-and-video-cameras-tape-camcorders/ccd-trv815/articles/00122281","https://scied.ucar.edu/activity/refraction-measures-density","https://www.astro.purdue.edu/demos/display_page.php?item=7A-03","https://www.physicsclassroom.com/getattachment/Physics-Video-Tutorial/Vibrations-and-Waves/Wave-Speed/Lecture-Notes/LessonNotes.pdf?lang=en-US#page=1","https://ehs.umich.edu/wp-content/uploads/2023/07/Noise-Cancelling-and-Headphones.pdf#page=1"]]
 function studio(i){
  const short=i<8
- return '<div class="title"><h1>脚本与分镜</h1>'+picker()+'</div><div class="row"><span class="chip">'+platform(i)+' · '+formatDay(i)+'</span><b>'+(short?'9:16 · 约 40 秒 · 先给现象':'16:9 · 约 4 分钟 · 展开推导与反例')+'</b><button class="primary" onclick="exportScript()">导出制作单 ↓</button></div>'+
+ return '<div class="title"><h1>脚本与分镜</h1>'+picker()+'</div><div class="row"><span class="chip">'+platform(i)+' · '+formatDay(i)+'</span><b>'+(short?'9:16 · 约 40 秒 · 先给现象':'16:9 · 约 4 分钟 · 展开推导与反例')+'</b><button class="primary" onclick="filmSelect('+i+')">进入逐镜制作 →</button><button onclick="exportScript()">导出制作单 ↓</button></div>'+
  '<div class="grid"><div class="card"><h2>01　选题与查证</h2>'+scField('Title'+i,'标题 A · 用于排期',boardTitle(i),1)+scField('Alt'+i,'标题 B · 换一个提问方式',i===0?'每秒转两圈，车轮为什么像停住了？':'',1)+scField('Angle'+i,'封面与开场画面',i===0?'左右并排放两只轮子，封面大字「谁在倒转？」。开场直接播放，3 秒后再揭示红点。':'一个主体、一处反常、一个观众能回答的问题。')+
  (s['scCustom'+i]?[]:short?[i]:[(i-8)*2,(i-8)*2+1]).map(j=>link([['MIT · 时间采样','CVPR · 逐行扫描','亮度对比研究','Sony · 拍摄频闪','UCAR · 折射实验','普渡大学 · 镜像','Physics Classroom · 回声','密歇根大学 · 降噪'][j],readings[j]])).join('')+scField('Source'+i,'查证记录 · 原文链接、对应结论、适用条件、第二来源',(i===0||i===8)?mit+'\n12.1.2 时间采样。理想瞬时曝光、等距同形辐条。每帧转角 = 360 × 转速 ÷ 帧率。另用逐帧实验验证。':'',3)+
  '<h2>02　分镜和口播</h2><p>初稿需逐句核实。替换选题时同步重写分镜、来源与封面。</p>'+scField('Text'+i,'时间码 · 画面 · 旁白（独立口播稿，可按样片重新剪辑）',defaultScript(i),10)+scField('AI'+i,'AI 辅助指令','只依据我粘贴的来源和脚本，按镜头输出画面、口播、证据、待核实点。给出两个不夸大结论的开场。数值和因果关系逐条对照，缺证据标待查。只为场景空镜撰写图生视频提示词，实验部分使用实拍或计算绘图。',4)+
@@ -547,7 +556,7 @@ function science(){
  if(tab===13)return psychology()
  if(tab===14)return personal()
  const i=pickScience()
- if(tab===6){app.innerHTML=home();if(displayed<8)seekBeat(clockPos)}
+ if(tab===6){app.innerHTML=home();app.insertAdjacentHTML('afterbegin','<div class="row" style="margin-bottom:12px"><button class="primary" onclick="go(16)">继续制片 · '+esc(filmName(filmId()).slice(0,24))+' →</button><button onclick="filmSelect('+displayed+')">制作当前选题</button></div>');if(displayed<8)seekBeat(clockPos)}
  if(tab===7)app.innerHTML='<div class="title"><h1>首月选题库</h1><button onclick="go(5)">热门案例练习 →</button></div><p>每两条短片共用一次素材准备。点击进入制作台可改题，首期以外均为待查证提纲，制作台内附资料入口。</p><div class="pair">'+topics.map((t,j)=>'<section class="card"><span class="chip">'+t[1]+'</span>'+mini(j)+(s['scCustom'+j]?'<p>心理学选题 · 进入制作台查看新提纲</p>':'<p>'+t[2]+'</p><b>验证方法</b><p>'+t[5]+'</p>')+scField('Ref'+j,'参考视频链接、爆点时间码和可借鉴手法')+'</section>').join('')+'</div>'+scField('Pool','下一季候选池 · 每行一个问题、资料链接、演示成本与风险','',5)
  if(tab===8)app.innerHTML=studio(i)
  if(tab===9)app.innerHTML=calendar()
@@ -555,4 +564,4 @@ function science(){
  if(tab===11)app.innerHTML=guide()
 }
 
-</script><script src="learning.js"></script><script>if(s.scArchive){try{s.scArchive=JSON.stringify(JSON.parse(s.scArchive).map(cleanTopic));save()}catch{delete s.scArchive}}draw()</script></html>
+</script><script src="production.js?v=1"></script><script src="learning.js"></script><script>if(s.scArchive){try{s.scArchive=JSON.stringify(JSON.parse(s.scArchive).map(cleanTopic));save()}catch{delete s.scArchive}}draw()</script></html>
