@@ -163,6 +163,17 @@ function filmRates(i){
 function pastResults(d,exclude){
  const samples=dyLabels.map(()=>[])
  let count=0
+ const videoKey=i=>{
+  const url=String(s['scLink'+i]||'').match(/https?:\/\/[^\s，。]+/i)?.[0]
+  if(!url)return ''
+  try{
+   const u=new URL(url)
+   if(!/(^|\.)douyin\.com$/.test(u.hostname))return ''
+   const id=u.pathname.match(/\/video\/(\d+)/)?.[1]||u.searchParams.get('modal_id')
+   return id|| (u.pathname.length>1?u.hostname+u.pathname.replace(/\/$/,''):'')
+  }catch{return ''}
+ }
+ const seen=new Set([videoKey(exclude)])
  for(const i of filmList()){
   if(i===exclude||!isShort(i)||filmName(i)!==s['scProd'+i+'_forecast']||!String(s['scLink'+i]||'').trim())continue
   let old
@@ -170,10 +181,12 @@ function pastResults(d,exclude){
   if(old?.version!=='V2'||!Array.isArray(old.labels)||old.labels.length!==6)continue
   const rates=filmRates(i)
   if(!rates.some(Number.isFinite))continue
-  count++
+  const key=videoKey(i)
+  if(!key||seen.has(key))continue
+  seen.add(key);count++
   rates.forEach((v,j)=>{if(v!==null&&old.labels[j]===d.labels[j])samples[j].push(v)})
  }
- return '<details><summary>我的 72 小时对照 · '+count+' 条可用记录</summary><p>仅统计本机已填发布记录、标题未改且有 V2 快照的其他抖音稿。每项单独匹配相同预测等级，满 5 条显示实测中位数。只供对照，不调整模型。</p>'+samples.map((a,j)=>{
+ return '<details><summary>我的 72 小时对照 · '+count+' 条可用记录</summary><p>仅统计本机已填抖音链接、标题未改且有 V2 快照的其他抖音稿。按链接去重，每项单独匹配相同预测等级，满 5 条显示实测中位数。只供对照，不调整模型。</p>'+samples.map((a,j)=>{
   a.sort((x,y)=>x-y)
   const n=a.length
   return '<div>'+dyLabels[j]+' · '+d.labels[j]+'档　'+(n<5?n+' / 5 条，样本不足':((a[Math.floor(n/2)]+a[Math.floor((n-1)/2)])/2).toFixed(2)+'%（'+n+' 条）')+'</div>'

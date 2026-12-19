@@ -141,7 +141,7 @@ function keepPitch(h){
  const {title,values,principle,group,manual}=h
  const records=pitchRecords().filter(v=>v.id!==h.id)
  s.scPitches=JSON.stringify([{title,values,principle,group,manual,ref:h.refs[0]},...records.map(({id,lens,...rest})=>rest)].slice(0,100))
- tuned.set(h.id,{title,values});save()
+ tuned.set(h.id,{title,values});return save()
 }
 function buildHot(){
  const saved=pitchRecords()
@@ -246,7 +246,7 @@ function hotResults(){
  <div class="title"><b>科普稿人工评分 · 独立于 V2</b><strong id="hotGrade"></strong></div>
  ${scoreModes[0].map(([name,w],j)=>`<label class="hotBar">${name} ×${w}<input type="range" min="0" max="5" value="${h.values[j]}" oninput="hotGrade(true)"><output></output></label>`).join('')}
  <p>初评依据　${h.manual?'手选方向':('命中「'+esc(h.match)+'」')} · ${h.values[0]===5?'有明确代入词':'可加具体身份'} · ${h.values[1]>=4?'有反差或疑问':'可再强化反差'} · ${h.values[2]===4?'有可执行动作':'可增加对照步骤'}</p><small>按标题代入感、反差词、场景和可执行动作等规则估算。金句和原创性待成稿复评。各项 0–5，按权重求和 × 2 ÷ 9，非播放概率。手选角度、改标题或调分自动存入我的选题草稿，保留最近 100 条并随工作台备份。</small>
- <div class="row"><button onclick="keepPitch(hotRows[hotPick]);this.textContent='已存草稿'">存草稿</button><button class="primary" onclick="hotCreate()">新建抖音制片单 →</button><button onclick="hotExport()">导出选题</button></div></article></div>`
+ <div class="row"><button onclick="this.textContent=keepPitch(hotRows[hotPick])?'已存草稿':'仅本次有效，请导出'">存草稿</button><button class="primary" onclick="hotCreate()">新建抖音制片单 →</button><button onclick="hotExport()">导出选题</button></div></article></div>`
  document.querySelector('#editHot').value=h.title
  hotGrade()
 }
