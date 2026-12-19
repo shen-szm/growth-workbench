@@ -155,13 +155,17 @@ function shotPanel(rows,n){
 function compareFilm(i){
  const original=fget('forecast')
  if(!original)return ''
- const d=dyPredict(String(original)),v=m=>s['scM'+i+'_1_'+m]
+ let d
+ try{d=JSON.parse(fget('snapshot','null'))}catch{}
+ const saved=d?.version==='V2'&&Number.isFinite(d.score)&&Array.isArray(d.labels)&&d.labels.length===6&&d.labels.every(v=>['高','中','低'].includes(v))
+ if(!saved)d=dyPredict(String(original))
+ const v=m=>s['scM'+i+'_1_'+m]
  const actual=[8,2,6,3,4,7].map(m=>{
   if(!Number.isFinite(v(m)))return '—'
   if(m===8||m===2)return v(m)<=100?v(m)+'%':'请核对'
   return v(0)>0?(100*v(m)/v(0)).toFixed(2)+'%':'—'
  })
- return '<h3>原选题预测与 72 小时实测</h3><p>'+esc(original)+' · V2 '+d.score+' 分'+(original!==filmName(i)?' · 标题已修改，保留原预测':'')+'</p><div class="metrics">'+dyLabels.map((v,j)=>'<span>'+v+' · 预测'+d.labels[j]+'<br><b>实测 '+actual[j]+'</b></span>').join('')+'</div><small>互动数据按播放量计算，缺失显示 —。预测等级不能直接换算成百分比。</small>'
+ return '<h3>原选题预测与 72 小时实测</h3><p>'+esc(original)+(saved?' · V2 建单快照 ':' · V2 重算 ')+d.score+' 分'+(original!==filmName(i)?' · 标题已修改，保留原预测':'')+'</p><div class="metrics">'+dyLabels.map((v,j)=>'<span>'+v+' · 预测'+d.labels[j]+'<br><b>实测 '+actual[j]+'</b></span>').join('')+'</div><small>互动数据按播放量计算，缺失显示 —。预测等级不能直接换算成百分比。</small>'
 }
 function filmReview(i){
  return '<section id="compareFilm">'+compareFilm(i)+'</section><div class="pair">'+filmTimes.map((t,k)=>'<details '+(k<2?'open':'')+'><summary>'+t+'</summary><div class="metrics">'+filmMetrics.map((a,m)=>{

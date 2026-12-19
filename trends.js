@@ -132,13 +132,20 @@ function hotRef(r){
  return r.link?'<a href="'+esc(r.link).replaceAll('"','&quot;')+'" rel="noopener noreferrer" target="_blank">'+label+' ↗</a>':label
 }
 function hotWhen(t){return new Date(t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})}
+function testHeading(){
+ const title=document.querySelector('#titleProbe').value.trim()
+ if(!title||hasCredential(title))return alert('请输入不含凭据的标题。')
+ document.querySelector('#dyPreview').innerHTML=dyPanel(dyPredict(title))
+}
 function hotRender(){
  if(tab!==7)return
+ const probe=app.querySelector("#titleProbe")?.value||""
  const selected=hotRows[hotPick]?.id
  buildHot()
  hotPick=Math.max(0,hotRows.findIndex(r=>r.id===selected))
  const options=(a,v)=>a.map(([id,t])=>'<option value="'+id+'" '+(v===id?'selected':'')+'>'+t+'</option>').join('')
  app.innerHTML=`<section class="hotDesk"><div class="title"><h1>心理热点选题库</h1><button class="primary" onclick="refreshHot()" ${hotBusy?'disabled':''}>${hotBusy?'正在抓取…':'↻ 抓取最新热榜'}</button></div>
+ <div class="row"><input id="titleProbe" type="text" maxlength="120" style="flex:1;min-width:140px;padding:10px;border:1px solid #ddd;border-radius:10px" placeholder="输入自己的标题，独立测分" aria-label="自选标题"><button onclick="testHeading()">测抖音潜力</button></div><div id="dyPreview"></div>
  <div class="hotFeeds">${Object.entries(feeds).filter(([k])=>k!=='local'||feedData.local).map(([k,v])=>{
   const d=feedData[k]
   return `<div><b>${v}　${d?d.items.length+' 条':'—'}</b><small>${hotErrors.includes(k)?'获取失败 · '+(d?'上次 ':''):''}${d?hotWhen(d.time)+(Date.now()-d.time>3600000?' · 旧榜':''):hotBusy?'连接中':'暂无数据'}</small></div>`
@@ -154,6 +161,8 @@ function hotRender(){
  <div id="hotResults"></div>
  <details><summary>手动导入热词 · 支持旧工作流复制的标题</summary><textarea id="rawHot" oninput="hotDraft=hasCredential(this.value)?'':this.value" rows="4" placeholder="每行一个公开标题，最多 100 条。仅本次打开有效。"></textarea><button onclick="hotPaste()">筛选并评分</button></details>
  <div class="row"><button onclick="go(13)">旧稿导入与人工评分</button><button onclick="go(17)">首月科普选题与候选池</button></div></section>`
+ app.querySelector('#titleProbe').value=probe
+ if(probe.trim()&&!hasCredential(probe))testHeading()
  app.querySelector('#rawHot').value=hotDraft
  app.querySelector('[type=search]').value=hotSearch
  hotResults()
@@ -222,7 +231,7 @@ function hotCreate(){
  const i=Math.max(11,...filmList())+1
  const notes=hotNotes()
  if(hasCredential(notes))return alert('请移除疑似凭据。')
- Object.assign(s,{['scProd'+i+'_forecast']:h.title,['scProd'+i+'_wide']:false,['scTitle'+i]:h.title,['scRef'+i]:notes,['scAngle'+i]:h.scene,['scProd'+i+'_limit']:h.limit,['scSource'+i]:'待查证：'+h.principle+'。请补原始研究、适用条件及反例。热榜不是科学证据。',['scText'+i]:[h.title,h.scene,'待核实：这个现象能否用'+h.principle+'解释？',h.action,h.limit].join('\n')})
+ Object.assign(s,{['scProd'+i+'_snapshot']:JSON.stringify({version:'V2',score:h.dy.score,labels:h.dy.labels,points:h.dy.points,quality:h.dy.quality,priority:h.dy.priority}),['scProd'+i+'_forecast']:h.title,['scProd'+i+'_wide']:false,['scTitle'+i]:h.title,['scRef'+i]:notes,['scAngle'+i]:h.scene,['scProd'+i+'_limit']:h.limit,['scSource'+i]:'待查证：'+h.principle+'。请补原始研究、适用条件及反例。热榜不是科学证据。',['scText'+i]:[h.title,h.scene,'待核实：这个现象能否用'+h.principle+'解释？',h.action,h.limit].join('\n')})
  filmSelect(i)
 }
 function hotStart(){
