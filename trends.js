@@ -307,6 +307,7 @@ function hotRender(){
  const options=(a,v)=>a.map(([id,t])=>'<option value="'+id+'" '+(v===id?'selected':'')+'>'+t+'</option>').join('')
  app.innerHTML=`<section class="hotDesk"><div class="title"><h1>心理热点选题库</h1><button class="primary" onclick="refreshHot()" ${hotBusy?'disabled':''}>${hotBusy?'正在抓取…':'↻ 抓取最新热榜'}</button></div>
  <div class="row"><input id="titleProbe" type="text" maxlength="120" style="flex:1;min-width:140px;padding:10px;border:1px solid #ddd;border-radius:10px" placeholder="输入自己的标题，独立测分" aria-label="自选标题"><button onclick="testHeading()">测抖音潜力</button></div><div id="dyPreview"></div>
+ ${predictionAudit()}
  <div class="hotFeeds">${Object.entries(feeds).filter(([k])=>k!=='local'||feedData.local).map(([k,v])=>{
   const d=feedData[k]
   return `<div><b>${v}　${d?d.items.length+' 条':'—'}</b><small>${d?.archive?'<a target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline" href="https://github.com/'+mirrors[k]+'">日榜归档</a> · ':''}${hotErrors.includes(k)?'获取失败 · '+(d?'上次 ':''):''}${d?hotWhen(d.time)+(Date.now()-d.time>3600000?' · 旧榜':''):hotBusy?'连接中':'暂无数据'}</small></div>`
@@ -694,18 +695,17 @@ function dyPredict(t){
  const score=+(points.reduce((a,b)=>a+b,0)*.8).toFixed(1)
  const priority=quality>=6&&levels[0]===2&&levels[1]===2?'高':quality>=4.5&&levels[0]>0?'中':'低'
  const tier=quality>=8?'S':quality>=6?'A':quality>=4?'B':'C'
- const pool=quality>=8?'100 万以上':quality>=6?'10 万–100 万':quality>=5?'1 万–10 万':quality>=4?'1000–5000':'200–500'
  const weakest=levels.indexOf(Math.min(...levels))
  const labels=levels.map(v=>'低中高'[v])
  const summary='V2 抖音潜力 '+score+'/100 · 内容 '+quality+'/10（'+tier+'） · 优先级'+priority+'\n'+labels.map((v,i)=>dyLabels[i]+' '+v).join(' / ')
- return {dims,quality,levels,labels,points,bands,score,priority,tier,pool,summary,tip:levels[weakest]===2?'各项已到高档，先做小样验证。':dyLabels[weakest]+' · '+dyAdvice[weakest]}
+ return {dims,quality,levels,labels,points,bands,score,priority,tier,summary,tip:levels[weakest]===2?'各项已到高档，先做小样验证。':dyLabels[weakest]+' · '+dyAdvice[weakest]}
 }
 function dyPanel(d){
  return `<section class="dyPanel"><div class="title"><b>抖音潜力　${d.score} / 100</b><span>优先级 ${d.priority} · 内容 ${d.tier} 级</span></div>
  ${dyLabels.map((v,i)=>`<div class="dyRow"><span>${v}</span><meter min="0" max="${d.bands[i][2]}" value="${d.points[i]}"></meter><b>${d.labels[i]}</b><span>${d.points[i]} / ${d.bands[i][2]}</span></div>`).join('')}
  <p>${d.tip}</p><small>V2 标题规则估算，未读取成片或账号数据。分数不是推荐概率。</small>
  ${pastResults(d)}
- <details><summary>评分依据与旧版播放分档</summary><p>${scoreModes[1].map(([v,w],i)=>v+' '+d.dims[i]+'×'+w).join(' · ')}。内容分 ${d.quality}/10。</p>
+ <details><summary>查看 V2 评分依据</summary><p>${scoreModes[1].map(([v,w],i)=>v+' '+d.dims[i]+'×'+w).join(' · ')}。内容分 ${d.quality}/10。</p>
  <p>六项按低、中、高档计分，合计除以 125 再乘 100。内容分 ≥ 6 且留存、完播均高才优先；≥ 4.5 且留存不低为中。</p>
- <p>旧版假设区间　${d.pool} 播放。仅由内容分映射，未经账号校准，不代表平台流量池或实际播放预报。</p></details></section>`
+</details></section>`
 }
