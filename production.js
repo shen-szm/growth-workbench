@@ -11,7 +11,7 @@ const tasksFilm=[
  ['发布前最后一次核对','到创作者中心手动投稿，再回来记录实际链接。排期不代表已经发布。'],
  ['下一期只改一个变量','从创作者后台手动记录数据，比较同平台、相近时长和相同观察窗口的内容。']]
 const filmQA=['事实、单位、适用条件和画面一致','字幕在安全区内，静音也能理解','人声清楚，音乐不盖住解说','素材授权、AI 标识与隐私已核对']
-const filmMetrics=['播放','平均秒数','完播 %','评论','收藏','新增关注','点赞','分享']
+const filmMetrics=['播放','平均秒数','完播 %','评论','收藏','新增关注','点赞','分享','5 秒留存 %']
 const filmTimes=['24 小时','72 小时','2 小时','7 天']
 const wheelScenes=['同屏两轮，左侧红点追踪真实转向，右侧保留相同辐条','放大相邻辐条，标记 30° 夹角','逐帧标注 1.8 圈/秒、24 fps 与 27° 转角','叠加相邻两帧，用箭头标出表观后退 3°','调到 2 圈/秒，去掉红点，停留一秒再揭示答案']
 function filmId(){return Number.isSafeInteger(s.scFilm)&&s.scFilm>=0&&(s.scFilm<12||typeof s['scProd'+s.scFilm+'_wide']==='boolean')?s.scFilm:pickScience()}
@@ -152,10 +152,21 @@ function shotPanel(rows,n){
  <div class="pair">${order[n].map(key=>field(key,labels[key])).join('')}<div class="why"><b>制作指令 · 随镜头更新</b><p id="filmPrompt"></p><button onclick="copyShot(this)">复制指令</button></div></div>
  <label><input type="checkbox" id="shotOK" ${r.ok?'checked':''} onchange="changeShot(${k},'ok',this.checked)"> 本镜素材、口播与画面已核对</label>`
 }
+function compareFilm(i){
+ const original=fget('forecast')
+ if(!original)return ''
+ const d=dyPredict(String(original)),v=m=>s['scM'+i+'_1_'+m]
+ const actual=[8,2,6,3,4,7].map(m=>{
+  if(!Number.isFinite(v(m)))return '—'
+  if(m===8||m===2)return v(m)<=100?v(m)+'%':'请核对'
+  return v(0)>0?(100*v(m)/v(0)).toFixed(2)+'%':'—'
+ })
+ return '<h3>原选题预测与 72 小时实测</h3><p>'+esc(original)+' · V2 '+d.score+' 分'+(original!==filmName(i)?' · 标题已修改，保留原预测':'')+'</p><div class="metrics">'+dyLabels.map((v,j)=>'<span>'+v+' · 预测'+d.labels[j]+'<br><b>实测 '+actual[j]+'</b></span>').join('')+'</div><small>互动数据按播放量计算，缺失显示 —。预测等级不能直接换算成百分比。</small>'
+}
 function filmReview(i){
- return '<div class="pair">'+filmTimes.map((t,k)=>'<details '+(k<2?'open':'')+'><summary>'+t+'</summary><div class="metrics">'+filmMetrics.map((a,m)=>{
+ return '<section id="compareFilm">'+compareFilm(i)+'</section><div class="pair">'+filmTimes.map((t,k)=>'<details '+(k<2?'open':'')+'><summary>'+t+'</summary><div class="metrics">'+filmMetrics.map((a,m)=>{
  const key='scM'+i+'_'+k+'_'+m
- return `<label>${a}<input type="number" min="0" ${m===2?'max="100"':''} step="any" value="${Number.isFinite(s[key])?s[key]:''}" oninput="if(this.value==='')delete s.${key};else if(this.validity.valid)s.${key}=this.valueAsNumber;save()"></label>`
+ return `<label>${a}<input type="number" min="0" ${m===2||m===8?'max="100"':''} step="any" value="${Number.isFinite(s[key])?s[key]:''}" oninput="if(this.value==='')delete s.${key};else if(this.validity.valid)s.${key}=this.valueAsNumber;else delete s.${key};save();document.getElementById('compareFilm').innerHTML=compareFilm(${i})"></label>`
  }).join('')+'</div></details>').join('')+'</div>'+scField('Feedback'+i,'第几秒流失？评论反复提到什么？')+scField('Trial'+i,'下次只改什么？比较哪个指标？')+(i<12?'<button onclick="s.scPick='+i+';go(10)">打开留存分析 →</button>':'')
 }
 function filmPage(i,n,rows){

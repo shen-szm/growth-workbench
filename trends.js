@@ -23,7 +23,7 @@ const lenses=[
  ['认知偏差',/夺冠|逆转|比赛|决赛|输球|失利|淘汰|绝杀/,'后见之明偏差','比赛结束后，怎么人人都猜对了？','赛前把预测写在纸上，赛后先回忆再拆封。','记录当时的概率判断，与事后回忆对照。','区分真正留下的赛前预测和赛后印象。'],
  ['消费决策',/穿搭|衣橱|新衣|买衣服|选购|纠结|怎么选/,'选择过载','衣服越多，反而越难选吗？','早上出门前，从三套或十五套衣服里挑一套。','同时记录选择用时和满意度。','选项是否相似、偏好是否明确也会改变结果。']
 ]
-let feedData={},hotBusy=false,hotErrors=[],hotSource='',hotGroup='',hotOrder='score',hotPick=0,hotRows=[],hotSearch=''
+let feedData={},hotBusy=false,hotErrors=[],hotSource='',hotGroup='',hotOrder='dy',hotPick=0,hotRows=[],hotSearch=''
 const cacheName='psych-feed-v1'
 function cleanFeed(a){
  if(!Array.isArray(a))return []
@@ -101,7 +101,7 @@ function assess(lens,source,edited){
  const narrow=source.title.length>35||/比赛|穿搭|电影|票房|面试|谈薪|考研/.test(source.title)
  const values=(!edited&&tuned.get(id)?.values)||[self?5:3,(flip?4:3)+(title.length<=20&&concrete?1:0),useful?4:3,/越|还|只|三|先/.test(title)?3:2,concrete?5:4,narrow?3:4,flip&&concrete?4:3]
  const score=values.reduce((sum,v,j)=>sum+v*scoreModes[0][j][1],0)*2/9
- return {id,prior:pipelineScore(title,principle),group,principle,title,scene,action,limit,values,score,refs:[source],lens,match:keyword}
+ return {id,dy:dyPredict(title),prior:pipelineScore(title,principle),group,principle,title,scene,action,limit,values,score,refs:[source],lens,match:keyword}
 }
 function buildHot(){
  const groups=new Map()
@@ -120,8 +120,12 @@ function buildHot(){
   const refs=h.refs.sort((a,b)=>a.rank-b.rank||a.k.localeCompare(b.k))
   groups.set(lens,{...assess(lens,refs[0]),refs})
  }
- hotRows=[...groups.values()].sort((a,b)=>(hotOrder==='score'?b.score-a.score:hotOrder==='prior'?b.prior.sum-a.prior.sum:0)||a.refs[0].rank-b.refs[0].rank)
+ hotRows=[...groups.values()]
+ sortHot()
  hotPick=0
+}
+function sortHot(){
+ hotRows.sort((a,b)=>(hotOrder==='dy'?b.dy.score-a.dy.score||b.dy.quality-a.dy.quality:hotOrder==='score'?b.score-a.score:hotOrder==='prior'?b.prior.sum-a.prior.sum:0)||a.refs[0].rank-b.refs[0].rank)
 }
 function hotRef(r){
  const label=feeds[r.k]+' #'+r.rank+' · '+esc(r.title)
@@ -142,7 +146,7 @@ function hotRender(){
  <p>通过 60s 读取公开榜单，时间为本机获取时间。按关键词匹配心理角度，同一角度合并。原榜只作选题线索，请核实事件，避免诊断当事人。</p>
  <div class="row"><select aria-label="榜单" onchange="hotSource=this.value;hotRender()">${options([['','所有平台'],...Object.entries(feeds)],hotSource)}</select>
  <select aria-label="心理方向" onchange="hotGroup=this.value;hotRender()">${options([['','全部方向'],...[...new Set(lenses.map(v=>v[0]))].map(v=>[v,v])],hotGroup)}</select>
- <select aria-label="排序" onchange="hotOrder=this.value;hotRender()">${options([['score','按选题分'],['prior','按推荐分'],['rank','按原榜位']],hotOrder)}</select>
+ <select aria-label="排序" onchange="hotOrder=this.value;hotRender()">${options([['dy','抖音潜力 / 100'],['score','科普分 / 10'],['prior','旧版推荐 / 100'],['rank','按原榜位']],hotOrder)}</select>
  <input type="search" aria-label="搜索热点" placeholder="搜原题或心理原理" oninput="hotSearch=this.value.trim();buildHot();hotResults()"></div>
  <details><summary>浏览全部榜单 · 自选热点与心理角度</summary><div class="row">
  <select id="allHot" aria-label="原榜标题">${Object.entries(feedData).filter(([k])=>!hotSource||hotSource===k).map(([k,d])=>d.items.map((item,j)=>'<option value="'+k+'_'+j+'">'+feeds[k]+' #'+item.rank+' '+esc(item.title)+'</option>').join('')).join('')}</select>
@@ -167,19 +171,22 @@ function editPitch(){
  const h=hotRows[hotPick]
  Object.assign(h,assess(h.lens,h.refs[0],title),{refs:h.refs})
  tuned.set(h.id,{title,values:h.values})
- hotChoose(hotPick)
+ sortHot()
+ hotChoose(hotRows.indexOf(h))
+ if(innerWidth>760)document.querySelector('.hotList [aria-pressed=true]').scrollIntoView({block:'nearest'})
 }
 function hotResults(){
  const el=document.querySelector('#hotResults')
  if(!hotRows.length){el.innerHTML='<div class="why">'+(hotBusy?'正在读取榜单…':'暂无匹配。可调整筛选、重新抓取，或在下方粘贴公开热词。')+'</div>';return}
  const h=hotRows[hotPick]
- el.innerHTML=`<div class="hotGrid"><section><h3>${hotRows.length} 个心理角度</h3><div class="hotList">${hotRows.map((v,j)=>`<button aria-pressed="${j===hotPick}" onclick="hotChoose(${j})"><b>${esc(v.title)}</b><strong>${v.score.toFixed(1)}</strong><small>${feeds[v.refs[0].k]} #${v.refs[0].rank}　${esc(v.refs[0].title)}</small></button>`).join('')}</div></section>
+ el.innerHTML=`<div class="hotGrid"><section><h3>${hotRows.length} 个心理角度</h3><div class="hotList">${hotRows.map((v,j)=>`<button aria-pressed="${j===hotPick}" onclick="hotChoose(${j})"><b>${esc(v.title)}</b><strong>${hotOrder==='score'?v.score.toFixed(1):hotOrder==='prior'?v.prior.sum:hotOrder==='rank'?'#'+v.refs[0].rank:v.dy.score}</strong><small>${feeds[v.refs[0].k]} #${v.refs[0].rank}　${esc(v.refs[0].title)}</small></button>`).join('')}</div></section>
  <article class="card" id="pitch"><small>${h.group}　 /　 ${h.principle} · 待查证</small><h2>${esc(h.title)}</h2>
  <details><summary>改标题，重新评分</summary><div class="row"><input id="editHot" maxlength="80" aria-label="修改选题标题"><button onclick="editPitch()">重新评分</button></div></details>
+ ${dyPanel(h.dy)}
  <details open><summary>关联热榜 · ${h.refs.length} 条</summary>${h.refs.map(r=>'<div>'+hotRef(r)+'</div>').join('')}</details>
  <p><b>前三秒　</b>${h.scene}</p><p><b>验证方法　</b>${h.action}</p><p><b>另一种解释　</b>${h.limit}</p>
  <details><summary>旧流程 · ${h.prior.tier}　${h.prior.total}/25　推荐 ${h.prior.sum}/100</summary><p>${h.prior.why}</p><small>沿用旧版双阈值，词表针对当前心理角度调整。18 分且推荐 70 分起优先，15 分且推荐 55 分起备选。</small></details>
- <div class="title"><b>七维初筛 · 可调整</b><strong id="hotGrade"></strong></div>
+ <div class="title"><b>科普稿人工评分 · 独立于 V2</b><strong id="hotGrade"></strong></div>
  ${scoreModes[0].map(([name,w],j)=>`<label class="hotBar">${name} ×${w}<input type="range" min="0" max="5" value="${h.values[j]}" oninput="hotGrade(true)"><output></output></label>`).join('')}
  <p>初评依据　${h.manual?'手选方向':('命中「'+esc(h.match)+'」')} · ${h.values[0]===5?'有明确代入词':'可加具体身份'} · ${h.values[1]>=4?'有反差或疑问':'可再强化反差'} · ${h.values[2]===4?'有可执行动作':'可增加对照步骤'}</p><small>按标题代入感、反差词、场景和可执行动作等规则估算。金句和原创性待成稿复评。各项 0–5，按权重求和 × 2 ÷ 9，非播放概率。调分保留到刷新网页，导出或建单可留存。</small>
  <div class="row"><button class="primary" onclick="hotCreate()">新建抖音制片单 →</button><button onclick="hotExport()">导出选题</button></div></article></div>`
@@ -199,14 +206,14 @@ function hotGrade(remember=false){
  if(remember){
   const h=hotRows[hotPick]
   h.values=values;h.score=+score;tuned.set(h.id,{title:h.title,values})
-  document.querySelector('.hotList [aria-pressed=true] strong').textContent=score
+  if(hotOrder==='score')document.querySelector('.hotList [aria-pressed=true] strong').textContent=score
  }
  document.querySelector('#hotGrade').textContent=score+' / 10'
  return {score,values}
 }
 function hotNotes(){
  const h=hotRows[hotPick],{score,values}=hotGrade()
- return [h.title,h.group+' · '+h.principle+'（待核查）',h.scene,h.action,h.limit,'旧流程 '+h.prior.tier+' · '+h.prior.total+'/25 · 推荐 '+h.prior.sum+'/100 · '+h.prior.why,'选题评分 '+score+'/10 · '+scoreModes[0].map(([label],j)=>label+' '+values[j]).join(' / '),...h.refs.map(r=>feeds[r.k]+' #'+r.rank+' '+hotWhen(r.time)+' '+r.title+' '+r.link)].join('\n')
+ return [h.title,h.group+' · '+h.principle+'（待核查）',h.scene,h.action,h.limit,h.dy.summary,h.dy.tip,'旧流程 '+h.prior.tier+' · '+h.prior.total+'/25 · 推荐 '+h.prior.sum+'/100 · '+h.prior.why,'选题评分 '+score+'/10 · '+scoreModes[0].map(([label],j)=>label+' '+values[j]).join(' / '),...h.refs.map(r=>feeds[r.k]+' #'+r.rank+' '+hotWhen(r.time)+' '+r.title+' '+r.link)].join('\n')
 }
 function hotExport(){download('心理热点选题.md',hotNotes())}
 function hotCreate(){
@@ -215,10 +222,311 @@ function hotCreate(){
  const i=Math.max(11,...filmList())+1
  const notes=hotNotes()
  if(hasCredential(notes))return alert('请移除疑似凭据。')
- Object.assign(s,{['scProd'+i+'_wide']:false,['scTitle'+i]:h.title,['scRef'+i]:notes,['scAngle'+i]:h.scene,['scProd'+i+'_limit']:h.limit,['scSource'+i]:'待查证：'+h.principle+'。请补原始研究、适用条件及反例。热榜不是科学证据。',['scText'+i]:[h.title,h.scene,'待核实：这个现象能否用'+h.principle+'解释？',h.action,h.limit].join('\n')})
+ Object.assign(s,{['scProd'+i+'_forecast']:h.title,['scProd'+i+'_wide']:false,['scTitle'+i]:h.title,['scRef'+i]:notes,['scAngle'+i]:h.scene,['scProd'+i+'_limit']:h.limit,['scSource'+i]:'待查证：'+h.principle+'。请补原始研究、适用条件及反例。热榜不是科学证据。',['scText'+i]:[h.title,h.scene,'待核实：这个现象能否用'+h.principle+'解释？',h.action,h.limit].join('\n')})
  filmSelect(i)
 }
 function hotStart(){
  hotRender()
  if(!hotBusy&&['douyin','weibo','zhihu'].some(k=>!feedData[k]||Date.now()-feedData[k].time>1800000))refreshHot()
+}
+
+const dyWords=[
+ {
+  "5": [
+   "崩溃",
+   "愤怒",
+   "焦虑",
+   "恐惧",
+   "后悔",
+   "扎心",
+   "残酷",
+   "心疼",
+   "难受",
+   "想哭",
+   "生气",
+   "无语",
+   "离谱",
+   "荒唐",
+   "可笑",
+   "悲哀",
+   "无奈",
+   "绝望",
+   "感动",
+   "温暖",
+   "治愈",
+   "爽",
+   "羞耻",
+   "心酸"
+  ],
+  "4": [
+   "压力",
+   "拖延",
+   "熬夜",
+   "省钱",
+   "消费",
+   "恋爱",
+   "分手",
+   "职场",
+   "上班",
+   "加班",
+   "辞职",
+   "面试",
+   "社交",
+   "社恐",
+   "自卑",
+   "自信",
+   "穷",
+   "懒",
+   "焦虑"
+  ],
+  "3": [
+   "你",
+   "你的",
+   "我们",
+   "大家",
+   "每个人",
+   "普通人",
+   "打工人",
+   "熬夜党",
+   "内向",
+   "学生",
+   "年轻人"
+  ]
+ },
+ {
+  "5": [
+   "阶层",
+   "贫富",
+   "内卷",
+   "躺平",
+   "996",
+   "007",
+   "35岁",
+   "裁员",
+   "降薪",
+   "房价",
+   "彩礼",
+   "性别",
+   "女权",
+   "男权",
+   "消费主义",
+   "资本",
+   "割韭菜",
+   "PUA",
+   "煤气灯"
+  ],
+  "4": [
+   "职场",
+   "上班",
+   "加班",
+   "辞职",
+   "面试",
+   "老板",
+   "领导",
+   "同事",
+   "打工人",
+   "社畜",
+   "摸鱼",
+   "内卷",
+   "躺平",
+   "省钱",
+   "消费",
+   "买房",
+   "租房",
+   "考研",
+   "考公",
+   "毕业",
+   "找工作"
+  ],
+  "3": [
+   "社交",
+   "恋爱",
+   "分手",
+   "婚姻",
+   "家庭",
+   "父母",
+   "孩子",
+   "教育",
+   "学校",
+   "大学",
+   "学生"
+  ]
+ },
+ {
+  "5": [
+   "震惊",
+   "可怕",
+   "细思极恐",
+   "竟然",
+   "居然",
+   "骗",
+   "陷阱",
+   "套路",
+   "秘密",
+   "隐藏",
+   "想不到",
+   "难怪",
+   "怪不得",
+   "真相",
+   "底层逻辑",
+   "你以为",
+   "其实不是",
+   "越...越"
+  ],
+  "4": [
+   "其实",
+   "原来",
+   "不是",
+   "反而",
+   "却",
+   "误区",
+   "错",
+   "中计",
+   "背后",
+   "为什么",
+   "怎么"
+  ],
+  "3": [
+   "你",
+   "你的",
+   "我们",
+   "总是",
+   "都"
+  ]
+ },
+ {
+  "4": [
+   "越...越",
+   "不是...而是",
+   "真正的",
+   "本质是",
+   "底层逻辑",
+   "真相是",
+   "其实",
+   "原来",
+   "你以为"
+  ],
+  "3": [
+   "为什么",
+   "怎么",
+   "如何",
+   "3个",
+   "5个",
+   "10个",
+   "一招",
+   "学会",
+   "克服",
+   "避免",
+   "应对"
+  ]
+ },
+ {
+  "4": [
+   "从...到",
+   "经历",
+   "故事",
+   "案例",
+   "真实事件",
+   "我有一个朋友",
+   "曾经",
+   "后来",
+   "最后"
+  ],
+  "3": [
+   "为什么",
+   "怎么",
+   "如何",
+   "过程",
+   "方法",
+   "步骤"
+  ]
+ },
+ {
+  "5": [
+   "所有人",
+   "每个人",
+   "我们",
+   "大家",
+   "普通人",
+   "你",
+   "你的",
+   "人",
+   "都",
+   "总是"
+  ],
+  "4": [
+   "年轻人",
+   "大学生",
+   "上班族",
+   "打工人",
+   "女生",
+   "男生",
+   "学生",
+   "职场"
+  ],
+  "3": [
+   "内向",
+   "社恐",
+   "熬夜党",
+   "省钱",
+   "拖延",
+   "恋爱",
+   "分手",
+   "社交"
+  ]
+ },
+ {
+  "4": [
+   "讽刺",
+   "打脸",
+   "双标",
+   "虚伪",
+   "套路",
+   "割韭菜",
+   "PUA",
+   "煤气灯",
+   "智商税"
+  ],
+  "3": [
+   "陷阱",
+   "误区",
+   "错",
+   "骗",
+   "你以为",
+   "其实不是"
+  ]
+ }
+]
+
+const dyLabels=['5 秒留存','完播','点赞','评论','收藏','转发']
+const dyAdvice=['先展示一个观众能立刻代入的冲突。','把问题、对照和答案串起来，结尾兑现开头。','给抽象情绪一个具体场景和一句总结。','提出两个都合理的选择，邀请观众说理由。','补一条可以照做的步骤和适用条件。','用一句话说明这条内容对谁有帮助。']
+// 与 scoring_v2.py 相同的标题词表、分段与归一化；不把经验分当概率。
+function dyPredict(t){
+ const dims=dyWords.map((d,i)=>Math.max([2,1,2,2,2,3,1][i],...Object.keys(d).filter(k=>d[k].some(w=>t.includes(w))).map(Number)))
+ if(/为什么|怎么|总是|都|越/.test(t))dims[0]=Math.max(3,dims[0])
+ if([...t].length<=20)dims[2]=Math.min(5,dims[2]+1)
+ if(/今天|来讲|分享|介绍/.test(t))dims[2]--
+ if(/\p{Nd}+(个|招|步|分钟|秒|天)/u.test(t))dims[3]=Math.max(3,dims[3])
+ const [er,sr,hp,ql,na,ab,sat]=dims
+ const quality=+(((er+sr+hp)*1.5+ql+na+ab+sat)/8.5*2).toFixed(1)
+ const raw=[hp*.7+er*.3,na*.5+hp*.3+ql*.2,er*.6+ql*.4,sr*.6+sat*.4,ab*.5+na*.3+ql*.2,ql*.5+sr*.5]
+ const levels=raw.map((v,i)=>v>=(i===3?3:3.5)?2:v>=(i===3?1.5:2)?1:0)
+ const bands=[[5,15,30],[3,12,25],[3,10,20],[2,8,15],[2,10,20],[2,8,15]]
+ const points=bands.map((a,j)=>a[levels[j]])
+ const score=+(points.reduce((a,b)=>a+b,0)*.8).toFixed(1)
+ const priority=quality>=6&&levels[0]===2&&levels[1]===2?'高':quality>=4.5&&levels[0]>0?'中':'低'
+ const tier=quality>=8?'S':quality>=6?'A':quality>=4?'B':'C'
+ const pool=quality>=8?'100 万以上':quality>=6?'10 万–100 万':quality>=5?'1 万–10 万':quality>=4?'1000–5000':'200–500'
+ const weakest=levels.indexOf(Math.min(...levels))
+ const labels=levels.map(v=>'低中高'[v])
+ const summary='V2 抖音潜力 '+score+'/100 · 内容 '+quality+'/10（'+tier+'） · 优先级'+priority+'\n'+labels.map((v,i)=>dyLabels[i]+' '+v).join(' / ')
+ return {dims,quality,levels,labels,points,bands,score,priority,tier,pool,summary,tip:levels[weakest]===2?'各项已到高档，先做小样验证。':dyLabels[weakest]+' · '+dyAdvice[weakest]}
+}
+function dyPanel(d){
+ return `<section class="dyPanel"><div class="title"><b>抖音潜力　${d.score} / 100</b><span>优先级 ${d.priority} · 内容 ${d.tier} 级</span></div>
+ ${dyLabels.map((v,i)=>`<div class="dyRow"><span>${v}</span><meter min="0" max="${d.bands[i][2]}" value="${d.points[i]}"></meter><b>${d.labels[i]}</b><span>${d.points[i]} / ${d.bands[i][2]}</span></div>`).join('')}
+ <p>${d.tip}</p><small>V2 标题规则估算，未读取成片或账号数据。分数不是推荐概率。</small>
+ <details><summary>评分依据与旧版播放分档</summary><p>${scoreModes[1].map(([v,w],i)=>v+' '+d.dims[i]+'×'+w).join(' · ')}。内容分 ${d.quality}/10。</p>
+ <p>六项按低、中、高档计分，合计除以 125 再乘 100。内容分 ≥ 6 且留存、完播均高才优先；≥ 4.5 且留存不低为中。</p>
+ <p>旧版假设区间　${d.pool} 播放。仅由内容分映射，未经账号校准，不代表平台流量池或实际播放预报。</p></details></section>`
 }
