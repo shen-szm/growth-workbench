@@ -161,7 +161,7 @@ function filmRates(i){
  })
 }
 function pastResults(d,exclude){
- const samples=dyLabels.map(()=>[])
+ const samples=dyLabels.map(()=>[]),all=dyLabels.map(()=>[])
  let count=0
  const videoKey=i=>{
   const url=String(s['scLink'+i]||'').match(/https?:\/\/[^\s，。]+/i)?.[0]
@@ -184,12 +184,19 @@ function pastResults(d,exclude){
   const key=videoKey(i)
   if(!key||seen.has(key))continue
   seen.add(key);count++
-  rates.forEach((v,j)=>{if(v!==null&&old.labels[j]===d.labels[j])samples[j].push(v)})
+  rates.forEach((v,j)=>{if(v!==null){all[j].push(v);if(old.labels[j]===d.labels[j])samples[j].push(v)}})
  }
- return '<details><summary>我的 72 小时对照 · '+count+' 条可用记录</summary><p>仅统计本机已填抖音链接、标题未改且有 V2 快照的其他抖音稿。按链接去重，每项单独匹配相同预测等级，满 5 条显示实测中位数。只供对照，不调整模型。</p>'+samples.map((a,j)=>{
-  a.sort((x,y)=>x-y)
+ return '<details><summary>我的 72 小时对照 · '+count+' 条可用记录</summary><p>仅统计本机已填抖音链接、标题未改且有 V2 快照的其他抖音稿。按链接去重，每项单独匹配相同预测等级，满 5 条显示中位数与中间一半样本范围。对照全账号中位数时包含同档样本，不代表预测置信区间。</p>'+samples.map((a,j)=>{
+  a.sort((x,y)=>x-y);all[j].sort((x,y)=>x-y)
   const n=a.length
-  return '<div>'+dyLabels[j]+' · '+d.labels[j]+'档　'+(n<5?n+' / 5 条，样本不足':((a[Math.floor(n/2)]+a[Math.floor((n-1)/2)])/2).toFixed(2)+'%（'+n+' 条）')+'</div>'
+  const median=v=>(v[Math.floor(v.length/2)]+v[Math.floor((v.length-1)/2)])/2
+  const label=dyLabels[j]+' · '+d.labels[j]+'档　'
+  if(n<5)return '<div>'+label+n+' / 5 条，样本不足</div>'
+  const quantile=p=>{
+   const x=(n-1)*p,k=Math.floor(x)
+   return (a[k]+(x-k)*(a[Math.ceil(x)]-a[k])).toFixed(2)
+  }
+  return '<p><b>'+label+median(a).toFixed(2)+'%（'+n+' 条）</b><br>中间 50%　'+quantile(.25)+'% – '+quantile(.75)+'% · 账号中位数 '+median(all[j]).toFixed(2)+'%</p>'
  }).join('')+'</details>'
 }
 function compareFilm(i){
@@ -209,10 +216,66 @@ function filmReview(i){
  return `<label>${a}<input type="number" min="0" ${m===2||m===8?'max="100"':''} step="any" value="${Number.isFinite(s[key])?s[key]:''}" oninput="if(this.value==='')delete s.${key};else if(this.validity.valid)s.${key}=this.valueAsNumber;else delete s.${key};save();document.getElementById('compareFilm').innerHTML=compareFilm(${i})"></label>`
  }).join('')+'</div></details>').join('')+'</div>'+scField('Feedback'+i,'第几秒流失？评论反复提到什么？')+scField('Trial'+i,'下次只改什么？比较哪个指标？')+(i<12?'<button onclick="s.scPick='+i+';go(10)">打开留存分析 →</button>':'')
 }
+function referencePanel(){
+ return `<details class="reference"><summary>拆解本地参考视频 · 首帧与节奏</summary>
+ <p>选取有权使用的视频，按每 0.5 秒一帧分析前 60 秒。画面变化大也可能是运动或闪光，需人工复核。文件和缩略图仅在当前页面处理。</p>
+ <input aria-label="参考视频文件" type="file" accept="video/*" onchange="inspectClip(this)">
+ <p role="status"></p><div class="clipFrames"></div>
+ ${filmField('rhythm','镜头节奏记录 · 可编辑，随制作单导出', '',4)}
+ </details>`
+}
+async function inspectClip(input){
+ const file=input.files[0]
+ if(!file)return
+ const box=input.closest('details'),frames=box.querySelector('.clipFrames'),status=box.querySelector('[role=status]')
+ const video=document.createElement('video'),url=URL.createObjectURL(file)
+ input.disabled=true;frames.replaceChildren()
+ const seek=(event,move)=>new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>reject(Error()),6000)
+  video['on'+event]=()=>{clearTimeout(timer);resolve()}
+  video.onerror=()=>{clearTimeout(timer);reject(Error())}
+  move()
+ })
+ try{
+  video.muted=true;video.preload='auto'
+  await seek('loadeddata',()=>{video.src=url})
+  if(!Number.isFinite(video.duration)||video.duration<=0)throw Error()
+  const duration=Math.min(60,video.duration),canvas=document.createElement('canvas'),cuts=[]
+  canvas.width=48;canvas.height=32
+  const ctx=canvas.getContext('2d',{willReadFrequently:true})
+  let prev
+  for(let t=0;t<duration;t+=.5){
+   if(!input.isConnected)return
+   if(t)await seek('seeked',()=>{video.currentTime=t})
+   status.textContent='正在比较画面 · '+Math.floor(t/duration*100)+'%'
+   ctx.drawImage(video,0,0,48,32)
+   const px=ctx.getImageData(0,0,48,32).data
+   if(prev){
+    let delta=0
+    for(let j=0;j<px.length;j+=4)delta+=Math.abs(px[j]-prev[j])+Math.abs(px[j+1]-prev[j+1])+Math.abs(px[j+2]-prev[j+2])
+    if(delta/(48*32*3)>36)cuts.push(t)
+   }
+   prev=px
+   if(t<3){
+    const thumb=document.createElement('canvas'),item=document.createElement('div')
+    thumb.width=140;thumb.height=Math.min(280,Math.max(1,Math.round(140*video.videoHeight/video.videoWidth)))
+    thumb.getContext('2d').drawImage(video,0,0,thumb.width,thumb.height)
+    item.append(thumb,t+' 秒');frames.append(item)
+   }
+  }
+  if(!input.isConnected)return
+  const summary='前 '+duration.toFixed(1)+' 秒 · 前三秒显著变化 '+cuts.filter(t=>t<3).length+' 次 · 全段候选切点 '+cuts.length+' 个。'+(cuts.length?'\n待复核秒数：'+cuts.join('、'):'')+'\n首帧提出什么问题？哪一秒给出了答案？'
+  const field=box.querySelector('textarea')
+  field.value=[field.value,summary].filter(Boolean).join('\n')
+  field.dispatchEvent(new Event('input'))
+  status.textContent='已完成抽帧。请对照原片确认切点，补充自己的观察。'
+ }catch{status.textContent='无法读取此视频，请换用浏览器能播放的本地 MP4 文件。'}
+ finally{input.disabled=false;input.value='';video.removeAttribute('src');video.load();URL.revokeObjectURL(url)}
+}
 function filmPage(i,n,rows){
  const shared=(key,label,d='',lines=2)=>scField(key+i,label,d,lines)
  switch(n){
- case 0:return shared('Title','选题 / 标题 A',filmName(i),1)+shared('Ref','参考视频 · 链接、首帧和转折时间码')+shared('Angle','我要验证的现象与原创演示')+filmField('viewer','给谁看？看完能回答什么问题？')+'<button onclick="go(5)">练习拆解热门案例 →</button>'
+ case 0:return shared('Title','选题 / 标题 A',filmName(i),1)+shared('Ref','参考视频 · 链接、首帧和转折时间码')+referencePanel()+shared('Angle','我要验证的现象与原创演示')+filmField('viewer','给谁看？看完能回答什么问题？')+'<button onclick="go(5)">练习拆解热门案例 →</button>'
  case 1:return shared('Source','核查记录 · 主张、来源链接、证据和适用条件',i===0||i===8?mit:'',4)+filmField('limit','反例、待核查点和模拟范围')+((i===0||i===8)&&!s['scCustom'+i]?firstAssets():'')+'<button onclick="go(12)">打开学习资源 →</button>'
  case 2:return (i<8?'<details><summary>查看首页 40 秒节奏稿</summary><p style="white-space:pre-line">'+esc(sheet(i))+'</p><button onclick="if(confirm(\'使用首页节奏稿替换口播？\')){s.scText'+i+'=sheet('+i+');invalidateFilm();delete s[fk(\'pass2\')];save();production()}">采用节奏稿</button></details>':'')+shared('Alt','备选开头 · 换一种提问方式')+shared('Text','完整口播 · 每行一镜，未标时长的按每秒约 4 字估算',scriptFilm(),8)+filmField('style','全片视觉风格','清晰自然光，低饱和背景，预留字幕空间')+'<button class="primary" onclick="splitFilm()">'+(rows.length?'从脚本重新拆镜':'按行拆成镜头')+' →</button>'
  case 3:case 4:case 5:case 6:return shotPanel(rows,n)+(n===6?'<h3>全片验收</h3>'+filmQA.map((v,j)=>`<label class="check"><input type="checkbox" ${fget('qa'+j)?'checked':''} onchange="fset('qa${j}',this.checked)">${v}</label>`).join(''):'')
@@ -263,7 +326,7 @@ function production(){
 function filmExport(){
  const i=filmId(),out=['# '+filmName(i),(isShort(i)?'抖音 9:16':'B 站 16:9')+' · '+(i<12?formatDay(i):'独立草稿'),stagesFilm.map((v,j)=>(fget('pass'+j)?'[x] ':'[ ] ')+v).join(' → ')]
  const field=(name,v)=>out.push('## '+name+'\n'+(v||'待补充'))
- field('参考拆解',s['scRef'+i]);field('观众',fget('viewer'));field('演示',s['scAngle'+i])
+ field('参考拆解',s['scRef'+i]);field('参考片节奏',fget('rhythm'));field('观众',fget('viewer'));field('演示',s['scAngle'+i])
  field('来源',s['scSource'+i]??(i===0||i===8?mit:''));field('适用范围',fget('limit'))
  field('备选开头',s['scAlt'+i]);field('完整脚本',scriptFilm());field('风格',fget('style','清晰自然光，低饱和背景，预留字幕空间'))
  let t=0
