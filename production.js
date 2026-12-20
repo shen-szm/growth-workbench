@@ -444,8 +444,9 @@ function filmPage(i,n,rows){
  switch(n){
  case 0:return shared('Title','选题 / 标题 A',filmName(i),1)+shared('Ref','参考视频 · 链接、首帧和转折时间码')+referencePanel()+filmField('sample','对标样本 · 账号、同窗播放量、发布时间与比较依据')+referenceShelf()+shared('Angle','我要验证的现象与原创演示')+filmField('viewer','给谁看？看完能回答什么问题？')+'<button onclick="go(5)">练习拆解热门案例 →</button>'
  case 1:return shared('Source','核查记录 · 主张、来源链接、证据和适用条件',i===0||i===8?mit:'',4)+filmField('limit','反例、待核查点和模拟范围')+((i===0||i===8)&&!s['scCustom'+i]?firstAssets():'')+'<button onclick="go(12)">打开学习资源 →</button>'
- case 2:return '<section id="scriptAudit" class="audit">'+scriptAudit()+'</section>'+(i<8?'<details><summary>查看首页 40 秒节奏稿</summary><p style="white-space:pre-line">'+esc(sheet(i))+'</p><button onclick="if(confirm(\'使用首页节奏稿替换口播？\')){s.scText'+i+'=sheet('+i+');invalidateFilm();delete s[fk(\'pass2\')];save();production()}">采用节奏稿</button></details>':'')+shared('Alt','备选开头 · 换一种提问方式')+shared('Text','完整口播 · 每行一镜，未标时长的按每秒约 4 字估算',scriptFilm(),8)+'<details class="audit" id="scriptOpinion"><summary>语义审读 · 可选</summary><button onclick="scriptOpinion(this)">在本机审读脚本</button><p id="opinionState"></p>'+filmField('critique','审读意见与人工核查记录')+'</details>'+filmField('style','全片视觉风格','清晰自然光，低饱和背景，预留字幕空间')+'<button class="primary" onclick="splitFilm()">'+(rows.length?'从脚本重新拆镜':'按行拆成镜头')+' →</button>'
- case 3:case 4:case 5:case 6:return (n===6?finalPanel():'')+shotPanel(rows,n)+(n===6?'<h3>全片验收</h3>'+filmQA.map((v,j)=>`<label class="check"><input type="checkbox" ${fget('qa'+j)?'checked':''} onchange="fset('qa${j}',this.checked)">${v}</label>`).join(''):'')
+ case 2:return draftPanel()+'<section id="scriptAudit" class="audit">'+scriptAudit()+'</section>'+(i<8?'<details><summary>查看首页 40 秒节奏稿</summary><p style="white-space:pre-line">'+esc(sheet(i))+'</p><button onclick="if(confirm(\'使用首页节奏稿替换口播？\')){s.scText'+i+'=sheet('+i+');invalidateFilm();delete s[fk(\'pass2\')];save();production()}">采用节奏稿</button></details>':'')+shared('Alt','备选开头 · 换一种提问方式')+shared('Text','完整口播 · 每行一镜，未标时长的按每秒约 4 字估算',scriptFilm(),8)+'<details class="audit" id="scriptOpinion"><summary>语义审读 · 可选</summary><button onclick="scriptOpinion(this)">在本机审读脚本</button><p id="opinionState"></p>'+filmField('critique','审读意见与人工核查记录')+'</details>'+filmField('style','全片视觉风格','清晰自然光，低饱和背景，预留字幕空间')+'<button class="primary" onclick="splitFilm()">'+(rows.length?'从脚本重新拆镜':'按行拆成镜头')+' →</button>'
+ case 3:return storyPanel()
+ case 4:case 5:case 6:return (n===6?finalPanel():'')+shotPanel(rows,n)+(n===6?'<h3>全片验收</h3>'+filmQA.map((v,j)=>`<label class="check"><input type="checkbox" ${fget('qa'+j)?'checked':''} onchange="fset('qa${j}',this.checked)">${v}</label>`).join(''):'')
  case 7:return forecastPanel(i)+'<p class="why">'+(rows.length&&scriptFilm()!==fget('basis')?'脚本有改动，请先到分镜页复核。':rows.length&&rows.every(r=>r.ok)&&filmQA.every((_,j)=>fget('qa'+j))?'镜头和全片检查已勾选。':'仍有镜头或全片检查未完成，请在剪辑页复核。')+'</p>'+filmField('cover','封面画面与标题')+shared('Post','发布文案、来源与置顶问题')+shared('Link','实际发布链接与时间')+link(isShort(i)?['抖音创作者中心 ↗','https://creator.douyin.com/']:['B 站创作中心 ↗','https://member.bilibili.com/'])
  case 8:return filmReview(i)
  }
@@ -467,6 +468,7 @@ function updateFilmProgress(){
  app.querySelector('#passed').textContent=count
 }
 function production(){
+ stopBoard()
  const i=filmId(),n=filmStage(),rows=filmShots(),ids=[...filmList(),...schedule().map(a=>a[0])]
  const total=stagesFilm.filter((_,k)=>fget('pass'+k)).length
  app.innerHTML=`<div class="cinema">
@@ -476,15 +478,16 @@ function production(){
  <div class="filmAxis">${stagesFilm.map((v,k)=>`<button aria-pressed="${k===n}" onclick="filmMove(${k})"><b>${fget('pass'+k)?'✓':String(k+1).padStart(2,'0')}</b>${v}</button>`).join('')}</div></div>
  <section class="card filmBody"><h2>${tasksFilm[n][0]}</h2><p>${tasksFilm[n][1]}</p>${filmPage(i,n,rows)}
  <div class="filmBottom row"><button ${n===0?'disabled':''} onclick="filmMove(${n-1})">← 上一步</button><button class="primary" onclick="filmFinish()">${fget('pass'+n)?'撤销本步完成':n===8?'完成复盘':'确认完成，下一步 →'}</button>${i<12?'<button onclick="filmOriginal()">原制作清单 →</button>':''}</div></section>
- <p>进度由你确认，九步与原六项清单分别计数。脚本、发布记录与数据共用。只保存文字，生成、剪辑和投稿在外部完成。</p></div>`
+ <p>进度由你确认，九步与原六项清单分别计数。脚本、发布记录与数据共用。分镜样片在浏览器生成，素材请另存，最终剪辑与投稿在外部完成。</p></div>`
  if(n===0)app.querySelector('.filmBody textarea').addEventListener('input',()=>{
   app.querySelector('.process select').selectedOptions[0].textContent=(isShort(i)?'抖音':'B 站')+' · '+filmName(i)
  })
  if(n===2)app.querySelector('.filmBody').addEventListener('input',e=>{
-  if(e.target.closest('#scriptOpinion'))return
+  if(e.target.id==='opDraftText'||e.target.closest('#scriptOpinion'))return
   document.querySelector('#scriptAudit').innerHTML=scriptAudit()
   invalidateFilm();delete s[fk('pass2')];save();updateFilmProgress()
  })
+ if(n===3){mountStory();return}
  const current=app.querySelector('.roll .selected')
  if(current){
   const rail=current.parentElement

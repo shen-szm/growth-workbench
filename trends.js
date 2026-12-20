@@ -187,7 +187,7 @@ async function refreshHot(){
   }
  }))
  try{const {local,...cache}=feedData;localStorage.setItem(cacheName,JSON.stringify(cache))}catch{}
- hotBusy=false;hotRender()
+ hotBusy=false;recordTrends();hotRender()
 }
 function hotPaste(){
  const val=document.querySelector('#rawHot').value
@@ -305,7 +305,7 @@ function hotRender(){
  buildHot()
  hotPick=Math.max(0,hotRows.findIndex(r=>r.id===selected))
  const options=(a,v)=>a.map(([id,t])=>'<option value="'+id+'" '+(v===id?'selected':'')+'>'+t+'</option>').join('')
- app.innerHTML=`<section class="hotDesk"><div class="title"><h1>心理热点选题库</h1><button class="primary" onclick="refreshHot()" ${hotBusy?'disabled':''}>${hotBusy?'正在抓取…':'↻ 抓取最新热榜'}</button></div>
+ app.innerHTML=`<section class="hotDesk">${discoverPanel()}<div class="title"><h1>心理热点选题库</h1><button class="primary" onclick="refreshHot()" ${hotBusy?'disabled':''}>${hotBusy?'正在抓取…':'↻ 抓取最新热榜'}</button></div>
  <div class="row"><input id="titleProbe" type="text" maxlength="120" style="flex:1;min-width:140px;padding:10px;border:1px solid #ddd;border-radius:10px" placeholder="输入自己的标题，独立测分" aria-label="自选标题"><button onclick="testHeading()">测抖音潜力</button></div><div id="dyPreview"></div>
  ${predictionAudit()}
  <div class="hotFeeds">${Object.entries(feeds).filter(([k])=>k!=='local'||feedData.local).map(([k,v])=>{
@@ -327,7 +327,7 @@ function hotRender(){
  if(probe.trim()&&!hasCredential(probe))testHeading()
  app.querySelector('#rawHot').value=hotDraft
  app.querySelector('[type=search]').value=hotSearch
- hotResults()
+ hotResults();mountDiscover()
 }
 function useSource(j){
  const current=hotRows[hotPick],ref=current.refs[j]
@@ -358,7 +358,7 @@ function hotResults(){
  if(!hotRows.length){el.innerHTML='<div class="why">'+(hotBusy?'正在读取榜单…':'暂无匹配。可调整筛选、重新抓取，或在下方粘贴公开热词。')+'</div>';return}
  const h=hotRows[hotPick]
  el.innerHTML=`<div class="hotGrid"><section><h3>${hotRows.length} 个${savedOnly?'已存草稿':'心理角度'}</h3><div class="hotList">${hotRows.map((v,j)=>`<button aria-pressed="${j===hotPick}" onclick="hotChoose(${j})"><b>${esc(v.title)}</b><strong>${hotOrder==='score'?v.score.toFixed(1):hotOrder==='prior'?v.prior.sum:hotOrder==='rank'?'#'+v.refs[0].rank:v.dy.score}</strong><small>${feeds[v.refs[0].k]}${v.refs[0].archive?' 归档':''} #${v.refs[0].rank}　${esc(v.refs[0].title)}</small></button>`).join('')}</div></section>
- <article class="card" id="pitch"><small>${h.group}　 /　 ${esc(h.principle)} · ${h.lens[7]?"AI 草稿 · ":""}待查证</small><h2>${esc(h.title)}</h2>
+ <article class="card" id="pitch">${trendPanel(h)}<small>${h.group}　 /　 ${esc(h.principle)} · ${h.lens[7]?"AI 草稿 · ":""}待查证</small><h2>${esc(h.title)}</h2>
  ${compareAngles(h)}${ideaBox(h)}
  <details><summary>改标题，重新评分</summary><div class="row"><input id="editHot" maxlength="80" aria-label="修改选题标题"><button onclick="editPitch()">重新评分</button></div></details>
  ${dyPanel(h.dy)}
