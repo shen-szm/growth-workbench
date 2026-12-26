@@ -10,3 +10,5 @@
 !/operations.js
 !/story.js
 !/discover.js
+!/cloud.js
+!/supabase.js
