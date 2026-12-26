@@ -8,21 +8,17 @@ window.studioCloud=(()=>{
  </style><details><summary><b id="cloudLabel">本地保存 · 连接私人云端</b><span>同步与版本 ▾</span></summary>
  <section class="card"><p>同步选题、脚本、分镜文字、进度、投入和账号统计。图片、音视频、工程文件、素材笔记和热榜缓存留在本机。请将原文件保存在硬盘上，换设备须重新选择素材。</p>
  <div id="cloudLogin"><p>仅在自己的设备上登录。使用工作台项目中的用户账号，切勿填写 Supabase 管理密码。</p>
- <label>项目地址<input id="cloudHost" type="url" placeholder="https://项目编号.supabase.co"></label>
- <label>项目公开键<input id="cloudKey" placeholder="sb_publishable_…" autocomplete="off"></label>
  <label>工作台邮箱<input id="cloudEmail" type="email"></label>
- <label>工作台密码<input id="cloudPassword" type="password" autocomplete="off"></label>
+ <button id="cloudMail">发送邮箱登录链接</button><p>首次登录请用邮箱链接，验证后可以设置独立密码，供本机版和其他设备使用。</p><label>工作台密码<input id="cloudPassword" type="password" autocomplete="off"></label>
  <button class="primary" id="cloudConnect">登录并核对数据</button></div>
  <div id="cloudSession" hidden><p id="cloudInfo"></p>
  <div class="row"><button id="cloudRefresh">立即同步</button><button id="cloudVersions">查看历史版本</button><button id="cloudExit">断开连接</button></div>
  <div id="cloudConflict" hidden><p>两端内容不同，已暂停写入。先导出本机备份，再选择保留的版本。</p><div class="row"><button id="cloudExport">导出本机备份</button><button id="cloudPull">使用云端</button><button id="cloudPush">使用本机</button></div></div>
- <div id="cloudHistory"></div></div>
+ <div id="cloudHistory"></div><details><summary>设置工作台密码</summary><label>至少 12 位，使用独立密码<input id="newPass" type="password" autocomplete="new-password"></label><button id="setPass">保存工作台密码</button></details></div>
  <p>仅本页保持登录。断开或关闭后，本地副本仍保留，重新登录会核对离线修改。云端可恢复最近 20 次保存。</p></section></details>`
  const label=t=>q('cloudLabel').textContent=t
- const prefs=key+'-project'
- try{const [url,pub]=JSON.parse(localStorage.getItem(prefs)||'[]')
-  q('cloudHost').value=url||'';q('cloudKey').value=pub||''
- }catch{}
+ const url='https://ldwkefgzbyqnawjxukpu.supabase.co',pub='sb_publishable_PWB-08T9SAEG_IRz_pT6YA_eoqrYnPq'
+ const client=()=>StudioDB.createClient(url,pub,{auth:{persistSession:false,detectSessionInUrl:false}})
  let active,timer
  const local=k=>['scMediaNotes','week','scPick','scFilm'].includes(k)
  const snapshot=()=>Object.fromEntries(Object.entries(s).filter(([k])=>!local(k)))
@@ -50,6 +46,7 @@ window.studioCloud=(()=>{
  }
  function conflict(c,row){
   c.conflict=row;q('cloudConflict').hidden=false;q('cloudPull').disabled=!row.rev
+  q('cloudPush').disabled=!Object.keys(snapshot()).length
   label('两端版本不同 · 点击处理')
  }
  async function sync(choice='',expected){
@@ -97,20 +94,36 @@ window.studioCloud=(()=>{
    if(c.again&&active===c){c.again=false;queue()}
   }
  }
- q('cloudConnect').onclick=async()=>{
-  const url=q('cloudHost').value.trim().replace(/\/$/,''),pub=q('cloudKey').value.trim(),password=q('cloudPassword').value
+ q('cloudMail').onclick=async()=>{
+  const email=q('cloudEmail').value.trim()
+  if(!email||!q('cloudEmail').checkValidity())return label('请填写工作台邮箱')
+  q('cloudMail').disabled=true
+  try{
+   const {error}=await client().auth.signInWithOtp({email,options:{emailRedirectTo:'https://shen-szm.github.io/growth-workbench/'}})
+   label(error?'邮件未发送 · 请检查授权或稍后再试':'请在常用浏览器打开邮箱中的登录链接')
+  }finally{q('cloudMail').disabled=false}
+ }
+ q('setPass').onclick=async()=>{
+  const password=q('newPass').value
+  q('newPass').value=''
+  if(password.length<12)return label('请使用至少 12 位独立密码')
+  const {error}=await active.db.auth.updateUser({password})
+  label(error?'未更新，请重新验证邮箱后再试':'工作台密码已设置')
+ }
+ async function login(tokens){
+  const password=q('cloudPassword').value
   q('cloudPassword').value=''
-  if(!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url)||!/^sb_publishable_[\w-]{16,}$/.test(pub)||!password)return label('请核对项目地址、公开键和工作台账号')
+  if(!tokens&&!password)return label('请填写工作台密码，或用邮件登录')
   q('cloudConnect').disabled=true;label('正在验证私人空间…')
   let db
   try{
-   db=StudioDB.createClient(url,pub,{auth:{persistSession:false,detectSessionInUrl:false}})
-   const {data,error}=await db.auth.signInWithPassword({email:q('cloudEmail').value.trim(),password})
+   db=client()
+   const {data,error}=tokens?await db.auth.setSession(tokens):await db.auth.signInWithPassword({email:q('cloudEmail').value.trim(),password})
    if(error)throw Error('login')
    const uid=data.user.id
    const owner=await db.from('studio_owners').select('user_id').eq('user_id',uid).maybeSingle()
    if(owner.error||!owner.data)throw Error('owner')
-   localStorage.setItem(prefs,JSON.stringify([url,pub]))
+
    const c=active={uid,db}
    q('cloudInfo').textContent=data.user.email+' · '+url
    q('cloudLogin').hidden=true;q('cloudSession').hidden=false
@@ -120,6 +133,14 @@ window.studioCloud=(()=>{
    if(!active&&db){db.auth.stopAutoRefresh();db.auth.signOut({scope:'local'}).catch(()=>{})}
    label(e.message==='owner'?'未获授权 · 请核对白名单与数据库':'登录失败 · 请检查连接和工作台账号')
   }finally{q('cloudConnect').disabled=false}
+ }
+ q('cloudConnect').onclick=()=>login()
+ const params=new URLSearchParams(location.hash.slice(1))
+ if(params.has('access_token')||params.has('error_description')){
+  history.replaceState(null,'',location.pathname+location.search)
+  root.querySelector('details').open=true
+  if(params.has('access_token')&&params.has('refresh_token'))login({access_token:params.get('access_token'),refresh_token:params.get('refresh_token')})
+  else label('验证链接已失效，请重新发送')
  }
  q('cloudRefresh').onclick=()=>sync()
  q('cloudExport').onclick=backup
@@ -150,7 +171,7 @@ window.studioCloud=(()=>{
  q('cloudExit').onclick=()=>{
   const c=active
   if(c.busy)return label('同步进行中，请稍后断开')
-  active=null;clearTimeout(timer);c.db.removeAllChannels();c.db.auth.stopAutoRefresh();c.db.auth.signOut({scope:'local'}).catch(()=>{})
+  active=null;q('newPass').value='';clearTimeout(timer);c.db.removeAllChannels();c.db.auth.stopAutoRefresh();c.db.auth.signOut({scope:'local'}).catch(()=>{})
   q('cloudSession').hidden=true;q('cloudLogin').hidden=false;q('cloudHistory').textContent='';q('cloudConflict').hidden=true
   label('已断开 · 本机保留副本')
  }
