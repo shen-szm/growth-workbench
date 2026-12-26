@@ -165,14 +165,72 @@ function todayPage(){
  <div class="track">${stagesFilm.map((v,k)=>`<button class="${k===n?'active':''}" onclick="fset('step',${k});go(16)">${fget('pass'+k)?'✓ ':''}${v}</button>`).join('')}</div>
  <div class="row"><button class="primary" onclick="go(16)">继续${stagesFilm[n]} →</button><button onclick="go(7)">换个心理热点</button></div></section>
  <div class="duo"><section class="card"><h2>今天做三件事</h2>${[[7,'找一个观众正在问的问题','看榜单变化与同题内容'],[16,tasksFilm[n][0],'推进当前作品'],[18,'核对账号和播放趋势',opRecords().length+' 条作品快照 · 两平台分别统计']].map(([id,t,d],j)=>`<div class="line"><span><small>0${j+1}　${esc(d)}</small><br>${esc(t)}</span><button onclick="go(${id})">进入 →</button></div>`).join('')}</section>
- <section class="card"><small>我的科普栏目</small><h2>${esc(a.brand||'先写一句定位')}</h2><p>${esc(a.experiment||'本周只验证一个问题，例如「先放实验结果，能否提高 5 秒留存？」')}</p><div class="row"><button onclick="go(20)">定位与投入</button><button onclick="go(9)">发布日历</button><button onclick="go(15)">半年路径</button></div></section></div></div>`
+ <section class="card"><small>我的科普栏目</small><h2>${esc(a.brand||'先写一句定位')}</h2><p>${esc(a.experiment||'本周只验证一个问题，例如「先放实验结果，能否提高 5 秒留存？」')}</p><div class="row"><button onclick="go(20)">账号与投入</button><button onclick="go(9)">发布日历</button><button onclick="go(15)">半年路径</button></div></section></div></div>`
 }
+const studioName='脑内放映室',studioBio='用 AI 画面和小实验，讲清生活里的心理现象。',avatarColors=['#f6e7cf','#d4e3da','#dcdcef','#f4d9d6']
+function studioAvatar(tone){
+ const source=document.querySelector('#identityArt').innerHTML.trim()
+ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(source.replace('#f6e7cf',avatarColors[tone]||avatarColors[0]))
+}
+function refreshIdentity(){
+ const profile=opsRead()
+ document.querySelector('#identityTitle').textContent=profile.nickname||studioName
+ document.querySelector('#identityIcon').src=studioAvatar(profile.tone)
+ document.title=(profile.nickname||studioName)+' · 科普创作工作台'
+}
+function mountIdentity(){
+ const profile=opsRead(),form=app.querySelector('#identityForm'),preview=form.querySelector('img')
+ const nickname=form.elements.nickname,bio=form.elements.bio,tones=form.elements.tone
+ nickname.value=profile.nickname||studioName
+ bio.value=profile.bio||studioBio
+ tones.value=String(avatarColors[profile.tone]?profile.tone:0)
+ const note=form.querySelector('output')
+ function render(){
+  preview.src=studioAvatar(+tones.value)
+  form.querySelector('h2').textContent=nickname.value.trim()||studioName
+  form.querySelector('p').textContent=bio.value.trim()||studioBio
+  note.textContent=''
+ }
+ render()
+ form.oninput=render
+ form.onsubmit=e=>{
+  e.preventDefault()
+  if(opsWrite({nickname:nickname.value.trim()||studioName,bio:bio.value.trim()||studioBio,tone:+tones.value})){
+   refreshIdentity()
+   note.textContent=studioMode==='guest'?'仅本次体验有效':'已保存到工作台，平台主页需自行修改'
+  }else note.textContent='未保存，请检查输入和存储空间'
+ }
+ form.querySelector('#getAvatar').onclick=async()=>{
+  await preview.decode()
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=1024
+  canvas.getContext('2d').drawImage(preview,0,0,1024,1024)
+  const link=document.createElement('a')
+  link.download='账号头像.png';link.href=canvas.toDataURL();link.click()
+ }
+ form.querySelector('#copyProfile').onclick=async()=>{
+  try{
+   await navigator.clipboard.writeText(form.querySelector('h2').textContent+'\n'+form.querySelector('p').textContent)
+   note.textContent='昵称和简介已复制'
+  }catch{bio.focus();bio.select();note.textContent='请手动复制选中的简介'}
+ }
+}
+
+const defaultAvatar=studioAvatar(0)
+document.querySelector('.art .brandIcon').src=defaultAvatar
+document.querySelector('#mascot').setAttribute('href',defaultAvatar)
+document.querySelector('#studioFavicon').href=defaultAvatar
 function costPage(){
  const a=opsRead(),ids=[...filmList(),...Array.from({length:12},(_,i)=>i)]
- app.innerHTML=opStyle+`<div class="ops"><h1>投入与定位</h1><section class="banner"><h2>这周，给谁讲什么？</h2>${[['brand','栏目定位 · 观众、问题、独特呈现'],['visual','画面与声音 · 配色、角色、语气'],['experiment','本周实验 · 只改一项，写下评价指标']].map(([k,v])=>`<label>${v}<textarea rows="2" onchange="opsWrite({${k}:this.value})">${esc(a[k])}</textarea></label>`).join('')}</section>
+ app.innerHTML=opStyle+`<div class="ops"><h1>账号与投入</h1><form class="card" id="identityForm">
+<div class="portrait"><img alt="圆形头像预览"><div><small>账号预览　/　抖音 · B 站</small><h2></h2><p></p></div></div>
+<div class="entry"><label>账号昵称<input name="nickname" maxlength="20" autocomplete="off"></label><fieldset><legend>头像底色</legend>${avatarColors.map((c,i)=>`<input type="radio" name="tone" value="${i}" aria-label="${['杏仁','鼠尾草','雾紫','浅桃'][i]}" style="background:${c}">`).join('')}</fieldset></div>
+<label>主页简介<textarea name="bio" rows="2" maxlength="80"></textarea></label>
+<div class="row"><button class="primary">保存资料</button><button type="button" id="getAvatar">下载头像 PNG</button><button type="button" id="copyProfile">复制昵称和简介</button><output aria-live="polite"></output></div></form><section class="banner"><h2>这周，给谁讲什么？</h2>${[['brand','栏目定位 · 观众、问题、独特呈现'],['visual','画面与声音 · 配色、角色、语气'],['experiment','本周实验 · 只改一项，写下评价指标']].map(([k,v])=>`<label>${v}<textarea rows="2" onchange="opsWrite({${k}:this.value})">${esc(a[k])}</textarea></label>`).join('')}</section>
  <section class="card"><h2 id="costTotal"></h2><small>全部作品累计 · 逐片记录实际用时和生成、素材等开销。空白代表尚未记录。</small>
  <div class="line"><b style="flex:1">点击标题继续制作</b><b style="width:75px">分钟</b><b style="width:75px">费用 / 元</b></div>
  ${ids.map(i=>`<div class="line"><button style="flex:1;white-space:normal;text-align:left" onclick="filmSelect(${i})">${esc(filmName(i))}</button>${['minutes','money'].map(k=>`<input type="number" min="0" step="0.01" aria-label="${k==='money'?'费用':'分钟'}" data-cost="${k}" value="${Number(s['scProd'+i+'_'+k])||''}" onchange="if(this.checkValidity()){s.scProd${i}_${k}=this.value;save();costSum()}else this.reportValidity()">`).join('')}</div>`).join('')}</section></div>`
+ mountIdentity()
  costSum()
 }
 function costSum(){

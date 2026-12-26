@@ -184,7 +184,7 @@ window.studioCloud=(()=>{
    await initStudio()
    const c=active={uid,db}
    if(!remember)try{localStorage.removeItem(authKey)}catch{}
-   q('cloudInfo').textContent=data.user.email+' · '+(remember?'此设备保持登录':'仅本页登录')
+   q('cloudInfo').textContent=data.user.email.replace(/^(.{1,3}).*(@.*)$/, '$1•••$2')+' · '+(remember?'此设备保持登录':'仅本页登录')
    q('cloudSession').hidden=false
 
    g('loginForm').reset()
