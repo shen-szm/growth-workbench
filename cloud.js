@@ -4,14 +4,22 @@ window.studioCloud=(()=>{
  root.innerHTML=`<style>
  #studioCloud{margin:10px 0 18px;font-size:14px}#studioCloud summary{cursor:pointer;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#526761}
  #studioCloud .card{margin-top:10px}#studioCloud input{width:100%;box-sizing:border-box;margin:5px 0 10px}#studioCloud [hidden]{display:none!important}
- #studioCloud #cloudInfo{overflow-wrap:anywhere}#cloudHistory button{margin:4px}
+ #passBox::backdrop{background:#263d3a80}#studioCloud #cloudInfo{overflow-wrap:anywhere}#cloudHistory button{margin:4px}
  </style><details><summary><b id="cloudLabel">正在核对云端版本</b><span>同步与版本 ▾</span></summary>
  <section class="card"><p>同步选题、脚本、分镜文字、进度、投入和账号统计。图片、音视频、工程文件、素材笔记和热榜缓存留在本机。请将原文件保存在硬盘上，换设备须重新选择素材。</p>
  <div id="cloudSession" hidden><p id="cloudInfo"></p>
  <div class="row"><button id="cloudRefresh">立即同步</button><button id="cloudVersions">查看历史版本</button><button id="cloudExit">退出登录</button></div>
  <div id="cloudConflict" hidden><p>两端内容不同，已暂停写入。先导出本机备份，再选择保留的版本。</p><div class="row"><button id="cloudExport">导出本机备份</button><button id="cloudPull">使用云端</button><button id="cloudPush">使用本机</button></div></div>
- <div id="cloudHistory"></div><details><summary>设置工作台密码</summary><label>至少 10 位，使用独立密码<input id="newPass" type="password" autocomplete="new-password"></label><button id="setPass">保存工作台密码</button></details></div>
- <p>退出后本地副本仍保留，仅在私人设备上登录。云端可恢复最近 20 次保存。</p></section></details>`
+ <div id="cloudHistory"></div><button id="openPass">设置工作台密码</button></div>
+ <p>退出后本地副本仍保留，仅在私人设备上登录。云端可恢复最近 20 次保存。</p></section></details>
+ <dialog id="passBox" aria-labelledby="passTitle" style="width:min(420px,90vw);border:none;border-radius:20px;background:#fffefa;padding:26px;color:#314b46;box-sizing:border-box">
+ <h2 id="passTitle">设置工作台密码</h2><p>你已登录。设置后，下次可以用邮箱和工作台密码登录。</p>
+ <form id="passwordForm" method="dialog">
+ <label>新密码 · 至少 10 位<input id="newPass" type="password" required minlength="10" autocomplete="new-password"></label>
+ <label>再次输入新密码<input id="repeatPass" type="password" required autocomplete="new-password"></label>
+ <div class="row"><button class="primary" id="setPass">保存密码</button><button type="button" id="skipPass">暂不设置，进入工作台</button></div></form>
+ <p id="passMsg" role="status"></p><button hidden id="donePass">进入工作台</button></dialog>
+`
  const label=t=>q('cloudLabel').textContent=t
  const url='https://ldwkefgzbyqnawjxukpu.supabase.co',pub='sb_publishable_PWB-08T9SAEG_IRz_pT6YA_eoqrYnPq'
  const authKey=key+'-auth'
@@ -117,16 +125,42 @@ window.studioCloud=(()=>{
   busy(true);notice('正在发送…')
   try{
    const {error}=await client(false).auth.signInWithOtp({email:email.value.trim(),options:{shouldCreateUser:false,emailRedirectTo:'https://shen-szm.github.io/growth-workbench/'}})
-   notice(error?'发送失败，请核对邮箱或稍后重试。':'请在此设备打开最新邮件的登录链接，登录后可在「同步与版本」中设置新密码。')
+   notice(error?authHint(error,'邮件发送失败，请核对邮箱或稍后重试。'):'请查收最新的登录邮件，打开链接即可登录并设置密码。')
   }catch{notice('暂时无法连接，请稍后重试。')}finally{busy(false)}
  }
  g('cloudMail').onclick=mail;g('forgot').onclick=mail
- q('setPass').onclick=async()=>{
+ function authHint(e,fallback){
+  if(e.status===429)return '请求过于频繁，请稍后再试，或先查收最近的登录邮件。'
+  if(e.code==='invalid_credentials')return '邮箱或工作台密码不匹配。只验证过邮箱？请点「首次登录 / 用邮箱链接登录」，通过邮件设置密码。'
+  if(e.code==='email_not_confirmed')return '请先通过邮件验证邮箱。'
+  if(e.name==='AuthRetryableFetchError'||e instanceof TypeError)return '无法连接登录服务，请检查网络后重试。'
+  return fallback
+ }
+ const box=q('passBox'),form=q('passwordForm'),msg=q('passMsg')
+ function setupPassword(){
+  form.hidden=false;form.reset();msg.textContent='';q('donePass').hidden=true
+  box.showModal()
+ }
+ q('openPass').onclick=setupPassword
+ q('skipPass').onclick=q('donePass').onclick=()=>box.close()
+ box.onclose=()=>form.reset()
+ box.oncancel=e=>{if(q('setPass').disabled)e.preventDefault()}
+ form.onsubmit=async e=>{
+  e.preventDefault()
   const password=q('newPass').value
-  q('newPass').value=''
-  if(password.length<10)return label('请使用至少 10 位独立密码')
-  const {error}=await active.db.auth.updateUser({password})
-  label(error?'未更新，请重新验证邮箱后再试':'工作台密码已设置')
+  if(password.length<10||password.trim().length<10){msg.textContent='请使用至少 10 位独立密码。';return}
+  if(password!==q('repeatPass').value){msg.textContent='两次密码不一致，请重新确认。';return}
+  q('setPass').disabled=q('skipPass').disabled=true;msg.textContent='正在保存…'
+  try{
+   const {error}=await active.db.auth.updateUser({password})
+   if(error){
+    msg.textContent=error.code==='same_password'?'与已有密码相同，无需修改。':error.code==='weak_password'?'密码强度不足，请换一个更长的独立密码。':authHint(error,'密码未修改，请用新邮件链接登录后重试。')
+    return
+   }
+   form.reset();form.hidden=true;q('donePass').hidden=false
+   msg.textContent='密码设置成功。下次可用这个密码登录。'
+  }catch{msg.textContent='未能确认密码是否保存，请检查网络。'}
+  finally{q('setPass').disabled=q('skipPass').disabled=false}
  }
  async function login(tokens,resume=false){
   const password=g('cloudPassword').value
@@ -137,7 +171,8 @@ window.studioCloud=(()=>{
    const remember=resume||g('remember').checked
    db=client(remember)
    const {data,error}=tokens?await db.auth.setSession(tokens):resume?await db.auth.getUser():await db.auth.signInWithPassword({email:g('cloudEmail').value.trim(),password})
-   if(error||!data.user)throw Error('login')
+   if(error)throw error
+   if(!data.user)throw Error('login')
    const uid=data.user.id
    const owner=await db.from('studio_owners').select('user_id').eq('user_id',uid).maybeSingle()
    if(owner.error||!owner.data)throw Error('owner')
@@ -151,9 +186,10 @@ window.studioCloud=(()=>{
    if(!remember)try{localStorage.removeItem(authKey)}catch{}
    q('cloudInfo').textContent=data.user.email+' · '+(remember?'此设备保持登录':'仅本页登录')
    q('cloudSession').hidden=false
-   if(tokens){root.querySelector('details').open=true;q('newPass').closest('details').open=true}
+
    g('loginForm').reset()
    openDesk()
+   if(tokens)setupPassword()
    db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'&&active===c)lockDesk()})
    c.channel=db.channel('studio').on('postgres_changes',{event:'*',schema:'public',table:'studio_state',filter:'user_id=eq.'+uid},()=>{if(active===c)queue()}).subscribe()
    await sync()
@@ -161,7 +197,7 @@ window.studioCloud=(()=>{
    if(active)return label('连接中断 · 已保留本地副本')
    studioMode='locked';s={};app.replaceChildren()
    if(db){db.auth.stopAutoRefresh();if(!resume)db.auth.signOut({scope:'local'}).catch(()=>{})}
-   notice(e.message==='owner'?'未能验证访问权限，请核对邮箱和网络。':resume?'登录状态已过期或网络不可用，请重新登录。':'登录失败，请检查邮箱、密码或使用新的邮件链接。')
+   notice(e.message==='owner'?'未能验证访问权限，请核对邮箱和网络。':resume?'登录状态已过期或网络不可用，请重新登录。':authHint(e,tokens?'邮件链接已失效，请重新发送。':'未能登录，请使用邮箱链接或稍后重试。'))
   }finally{busy(false)}
  }
  g('loginForm').onsubmit=e=>{e.preventDefault();login()}
