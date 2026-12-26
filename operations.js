@@ -137,7 +137,7 @@ function accountPage(){
  <div class="row">${[2,0,1,3].map(i=>`<button class="${windowId===i?'primary':''}" onclick="windowId=${i};accountPage()">${filmTimes[i]}${showSample?'':' · '+windows.filter(v=>v.period===i).length+' 条'}</button>`).join('')}<button onclick="showSample=!showSample;accountPage()">${showSample?'退出演示':'查看示例'}</button></div>
  <p>按作品发布后相同时长的累计播放比较。只读取你提供的数据，不登录平台。请勿填写密码、Cookie 或密钥。</p>
  ${showSample?'':`<div class="row"><button class="primary" onclick="document.getElementById('csvImport').click()">导入 CSV</button><input hidden type="file" id="csvImport" accept=".csv" onchange="readOpsFile(this)"><button onclick="opTemplate()">下载空白模板 ↓</button><button onclick="const el=document.getElementById('opForm');el.open=true;el.scrollIntoView()">逐条填写 ${films.length?'· 可从复盘带入':''}</button></div>
- <details><summary>导入格式与隐私</summary><p>使用 UTF-8 逗号分隔文件。前五列必填，北京时间如 2026-12-01 18:30，观察小时填 2、24、72 或 168。百分数填 35 或 35%，缺失留空。请先把后台表格对齐模板，只录入已满观察时长的快照，同日多条请写时分。不同平台、时长会自动分组。</p><small>${csvFields.join(' · ')}。数据保存在本浏览器${syncEnabled?'及本机数据库':''}，包含在导出的进度备份中，请勿公开。</small></details>
+ <details><summary>导入格式与隐私</summary><p>使用 UTF-8 逗号分隔文件。前五列必填，北京时间如 2026-12-01 18:30，观察小时填 2、24、72 或 168。百分数填 35 或 35%，缺失留空。请先把后台表格对齐模板，只录入已满观察时长的快照，同日多条请写时分。不同平台、时长会自动分组。</p><small>${csvFields.join(' · ')}。${studioMode==='guest'?'体验数据仅本页有效。':'统计数据随进度同步至私人云端，也包含在导出的备份中，请勿公开。'}</small></details>
  <details id="opForm"><summary>添加一条 · ${networks[network]} / ${filmTimes[windowId]}</summary>
  <form onsubmit="event.preventDefault();opManual(this)">${films.length?`<select aria-label="从复盘带入" onchange="if(this.value)opFill(this.form,+this.value)"><option value="">从同窗口复盘带入</option>${films.map(i=>`<option value="${i}">${esc(filmName(i))}</option>`).join('')}</select>`:''}
  <div class="entry"><label>发布时间<input type="datetime-local" name="date" required></label><label>作品标题<input name="title" maxlength="200" required></label></div><div class="entry">${['views','finish','hold','rec'].map((k,i)=>`<label>${csvFields[i+4]}${i?' %':''}<input name="${k}" type="number" min="0" ${i?'max="100" step="any"':'required'}></label>`).join('')}</div><button class="primary">加入检测</button></form></details>`}</section>
@@ -160,7 +160,7 @@ async function readOpsFile(input){
 }
 function todayPage(){
  const i=filmId(),n=filmStage(),a=opsRead()
- app.innerHTML=opStyle+`<div class="ops"><div class="title"><h1>今日创作</h1><small>${new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'})}　·　${syncEnabled?'本机数据库':'浏览器版'}</small></div>
+ app.innerHTML=opStyle+`<div class="ops"><div class="title"><h1>今日创作</h1><small>${new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'})}　·　${studioMode==='guest'?'游客演示':syncEnabled?'本机数据库':'浏览器版'}</small></div>
  <section class="banner"><small>${isShort(i)?'抖音':'B 站'}　/　${i<12?formatDay(i):'独立草稿'}　/　第 ${n+1} 步</small><h1>${esc(filmName(i))}</h1><p>${tasksFilm[n][1]}</p>
  <div class="track">${stagesFilm.map((v,k)=>`<button class="${k===n?'active':''}" onclick="fset('step',${k});go(16)">${fget('pass'+k)?'✓ ':''}${v}</button>`).join('')}</div>
  <div class="row"><button class="primary" onclick="go(16)">继续${stagesFilm[n]} →</button><button onclick="go(7)">换个心理热点</button></div></section>

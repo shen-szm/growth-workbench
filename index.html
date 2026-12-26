@@ -75,6 +75,59 @@ body{background:#f6f5f2;color:#333747;font:15px/1.65 "Microsoft YaHei UI","Micro
 .reference{padding:12px;background:#edf1eb;border-radius:12px}.reference input{max-width:100%}.clipFrames{display:flex;overflow:auto;gap:6px}.clipFrames div{flex:1 0 96px;text-align:center;font-size:13px}.clipFrames canvas{display:block;width:100%;border-radius:6px}
 .audit{background:#e9efeb;color:#314b46;border-radius:14px;padding:16px;margin:12px 0;overflow-wrap:anywhere}.audit summary{font-weight:700;cursor:pointer}.audit small{display:block;margin:12px 0}.rateLine{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;gap:4px;border-bottom:1px solid #ccd7d1;padding:8px 0;font-size:14px}.audit p{margin:6px 0}.audit button{margin:6px 0}.audit video{max-width:100%}@media(max-width:620px){.audit{padding:10px}.rateLine{font-size:12px}}
 </style>
+<style>
+body:not(.entered)>header,body:not(.entered)>main,body.entered>#entry,[hidden]{display:none!important}
+#entry{min-height:100svh;box-sizing:border-box;display:grid;place-items:center;padding:28px 16px;background:#eeeee9;color:#303947}
+#entry *{box-sizing:border-box}
+#entry .spread{display:grid;grid-template-columns:1fr 1fr;max-width:948px;width:100%;background:#fffefa;border:1px solid #deded6;border-radius:24px;overflow:hidden;box-shadow:0 16px 60px #35352e0b}
+#entry .art{position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:39px;background:#d8e1dd;color:#314944}
+#entry .art strong{font-size:20px;letter-spacing:2px}
+#entry .art svg{width:100%;display:block;margin:22px 0}
+#entry .art p{font-size:23px;margin:0;letter-spacing:1px}
+#entry .art small{color:#546a62;font-size:14px}
+#entry .access{padding:48px clamp(25px,4vw,54px);align-self:center}
+#entry h1{margin:0;font-size:29px;letter-spacing:1px}
+#entry p{margin:4px 0 20px;color:#646975}
+#entry label{display:block;font-size:14px;font-weight:600}
+#entry input:not([type=checkbox]){width:100%;margin:6px 0 16px;border-radius:10px;height:46px;background:#fafaf7;padding:0 13px;color:#273945;font-size:16px;border:1px solid #d7d9d4}
+#entry .pair{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#entry .pair label{display:flex;gap:5px;align-items:center;font-weight:400}
+#entry button{font-size:14px}#entry .link{padding:4px 0;background:none;color:#50637b;border:none}
+#entry .wide{width:100%;padding:11px;font-size:16px;margin-top:16px;border-radius:11px}
+#entry .primary{background:#455f59;color:white}#entry .primary:hover{background:#344943}
+#entry .alt{text-align:center;margin-top:8px}#entry .guest{border-top:1px solid #e1e2dc;margin-top:19px;text-align:center}
+#entry .guest small{display:block;margin-top:8px;color:#72777b}
+#entry #loginNotice:not(:empty){background:#f0ebe1;padding:10px 12px;margin:12px 0;border-radius:10px;font-size:14px}
+#entry button:focus-visible,#entry input:focus-visible{outline:3px solid #ac866b;outline-offset:2px}
+@media(max-width:720px){#entry .spread{grid-template-columns:1fr;max-width:460px}#entry .art{padding:20px 24px}#entry .art svg{position:absolute;right:8px;top:0;width:92px;margin:0}#entry .art p,#entry .art small{display:none}#entry .access{padding:26px 24px}}
+</style>
+<div id="entry">
+ <div class="spread">
+  <div class="art"><strong>◎ 眼见实验室</strong>
+  <svg viewBox="0 0 360 302" aria-hidden="true">
+   <circle cx="180" cy="151" r="137" fill="none" stroke="#98aaa0" stroke-dasharray="2 6"/>
+   <path d="M12 151 Q180 -37 348 151 Q180 339 12 151" fill="#f9f6ee"/>
+   <circle cx="180" cy="151" r="94" fill="#829c94"/>
+   <path d="M180 57a94 94 0 0 0 0 188z" fill="#536a72"/>
+   <circle cx="180" cy="151" r="56" fill="#374250"/>
+   <path d="M168 127l37 24-37 24z" fill="#f2e7d5"/>
+   <ellipse cx="180" cy="151" rx="167" ry="47" transform="rotate(-34 180 151)" fill="none" stroke="#ad7056" stroke-width="1.5"/>
+   <circle cx="297" cy="59" r="15" fill="#cb896a"/><circle cx="64" cy="244" r="7" fill="#ad7056"/>
+  </svg>
+  <div><small>心理学 · AI 科普创作</small><p>从一个好奇，到一条好作品。</p></div></div>
+  <div class="access"><h1>登录工作台</h1><p>继续你的选题、制作和复盘。</p>
+   <form id="loginForm" method="post">
+    <label>邮箱地址<input id="cloudEmail" type="email" autocomplete="username" required placeholder="请输入授权邮箱"></label>
+    <label>密码<input id="cloudPassword" type="password" autocomplete="current-password" placeholder="工作台独立密码" required></label>
+    <div class="pair"><label><input id="remember" type="checkbox"> 在此设备保持登录</label><button class="link" type="button" id="forgot">忘记密码？</button></div>
+    <button class="primary wide" id="cloudConnect" type="submit">登录</button>
+    <div class="alt"><button class="link" type="button" id="cloudMail">用邮箱链接登录</button></div>
+   </form>
+   <div id="loginNotice" role="status" aria-live="polite"></div>
+   <div class="guest"><button class="wide" id="guestEnter">游客体验 →</button><small>独立演示空间，刷新后清空体验记录</small></div>
+  </div>
+ </div>
+</div>
 <header><div class="bar"><div class="row"><span class="logo">◎</span><strong>眼见实验室</strong></div><nav></nav></div></header>
 <main><div id="sub"></div><div id="studioCloud"></div><div id="app"></div><footer class="row"><span id="status">仅保存在此浏览器，换设备前请导出备份</span><button onclick="backup()">导出备份</button><button onclick="document.querySelector('#file').click()">恢复备份</button><input id="file" type="file" accept=".json" hidden></footer></main>
 <script>
@@ -121,13 +174,13 @@ const app=document.querySelector('#app'),key='growth-workbench-v1',statusEl=docu
 const pageRoutes=['week','skills','portfolio','jobs','road','cases','axis','hot','script','calendar','review','manual','resources','topics','local','map','studio','month','account','today','cost']
 function currentRoute(){const i=pageRoutes.indexOf(location.hash.slice(1));return i<0?19:i}
 let s={},tab=currentRoute(),w=0
-try{s=JSON.parse(localStorage.getItem(key))||{}}catch{}
+let studioMode='locked'
 w=Number(s.week)||0
 function hasCredential(value){
  const text=typeof value==='string'?value:JSON.stringify(value)
  return /(?:sk-[\w-]{15,}|gh[pousr]_[a-zA-Z0-9_]{20,}|github_pat_\w{20,}|AKIA[A-Z0-9]{16}|-----BEGIN (?:RSA |OPENSSH )?PRIVATE KEY-----|(?:api[_-]?key|app[_-]?secret|access[_-]?token|private[_-]?key|password|secret[_-]?key|token|bearer)[\\\s"':=]+[\w.+/=-]{8,})/i.test(text)
 }
-function save(){if(hasCredential(s)){statusEl.textContent='检测到疑似凭据，未保存，请删除后再试。';return}try{localStorage.setItem(key,JSON.stringify(s));statusEl.textContent='已保存到当前浏览器';if(typeof syncStudio==='function')syncStudio();window.studioCloud?.queue();return true}catch{statusEl.textContent='浏览器未允许保存，请导出备份'}}
+function save(){if(studioMode==='locked')return;if(studioMode==='guest')return true;if(hasCredential(s)){statusEl.textContent='检测到疑似凭据，未保存，请删除后再试。';return}try{localStorage.setItem(key,JSON.stringify(s));statusEl.textContent='已保存到当前浏览器';if(typeof syncStudio==='function')syncStudio();window.studioCloud?.queue();return true}catch{statusEl.textContent='浏览器未允许保存，请导出备份'}}
 function esc(t){return String(t??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
 function go(t,i=tab===4&&t===0?preview:w){clockPos=0;if(tab===6&&[8,10,13].includes(t))s.scPick=displayed;if(t===6&&tab!==6)shownWeek=[8,10,13].includes(tab)?targetWeek(pickScience()):null;preview=null;if(t!==tab)history.pushState({lane,month,tab:t,week:i},'',location.pathname+location.search+'#'+pageRoutes[t]);tab=t;w=i;s.week=w;save();draw();scrollTo(0,0)}
 function count(i){return [0,1,2].filter(j=>s['t'+i+'_'+j]).length}
@@ -144,6 +197,7 @@ let el=document.querySelector('.check input:not(:checked)')
 el.focus({preventScroll:true});el.scrollIntoView({block:'center',behavior:'smooth'})
 }
 function draw(){
+ if(studioMode==='locked')return
  stopBoard()
  stopStory()
 navigation()
@@ -580,4 +634,4 @@ function science(){
  if(tab===11)app.innerHTML=guide()
 }
 
-</script><script src="trends.js?v=8"></script><script src="production.js?v=8"></script><script src="learning.js"></script><script src="operations.js?v=8"></script><script src="story.js?v=8"></script><script src="discover.js?v=8"></script><script src="supabase.js?v=1"></script><script src="cloud.js?v=2"></script><script>if(s.scArchive){try{s.scArchive=JSON.stringify(JSON.parse(s.scArchive).map(cleanTopic));save()}catch{delete s.scArchive}}initStudio()</script></html>
+</script><script src="trends.js?v=9"></script><script src="production.js?v=8"></script><script src="learning.js"></script><script src="operations.js?v=9"></script><script src="story.js?v=8"></script><script src="discover.js?v=9"></script><script src="supabase.js?v=1"></script><script src="cloud.js?v=3"></script></html>

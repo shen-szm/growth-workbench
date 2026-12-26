@@ -164,10 +164,12 @@ function cleanFeed(a){
   return [{title,link:url,rank:j+1}]
  })
 }
-try{
+function loadPrivateTrends(){
+ try{
  const cache=JSON.parse(localStorage.getItem(cacheName)||'{}')
  for(const k of Object.keys(feeds))if(k!=='local'&&Number.isFinite(cache[k]?.time))feedData[k]={time:cache[k].time,archive:cache[k].archive===true,items:cleanFeed(cache[k].items)}
-}catch{}
+ }catch{}
+}
 async function refreshHot(){
  if(hotBusy)return
  hotBusy=true;nextAuto=Date.now()+1800000;hotErrors=[];hotRender()
@@ -186,7 +188,7 @@ async function refreshHot(){
    }catch{hotErrors.push(k)}
   }
  }))
- try{const {local,...cache}=feedData;localStorage.setItem(cacheName,JSON.stringify(cache))}catch{}
+ try{const {local,...cache}=feedData;if(studioMode!=="guest")localStorage.setItem(cacheName,JSON.stringify(cache))}catch{}
  hotBusy=false;recordTrends();hotRender()
 }
 function hotPaste(){

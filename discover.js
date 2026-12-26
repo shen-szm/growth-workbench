@@ -4,7 +4,7 @@ let trendSamples=[],trendWarning='',trendSync=0,trendStatus=''
 function recordTrends(extra=[]){
  const bins=new Map()
  let stored=[]
- try{stored=JSON.parse(localStorage.getItem(trendKey)||'[]')}catch{}
+ try{stored=JSON.parse(studioMode==="guest"?null:localStorage.getItem(trendKey)||'[]')}catch{}
  const current=Object.entries(feedData).map(([k,f])=>({k,time:f.time,archive:f.archive,titles:f.items.map(v=>v.title)}))
  for(const v of [...(Array.isArray(stored)?stored:[]),...trendSamples,...extra,...current]){
   if(!['douyin','weibo','zhihu'].includes(v?.k)||!Number.isFinite(v.time)||v.time<Date.now()-7*86400000||v.time>Date.now()+900000||!Array.isArray(v.titles)||!v.titles.length)continue
@@ -14,7 +14,7 @@ function recordTrends(extra=[]){
  }
  trendSamples=[...bins.values()].sort((a,b)=>a.time-b.time).slice(-144)
  try{
-  localStorage.setItem(trendKey,JSON.stringify(trendSamples))
+  if(studioMode!=="guest")localStorage.setItem(trendKey,JSON.stringify(trendSamples))
   trendWarning=''
  }catch{trendWarning='本地存储已满，新增记录仅在本页有效。'}
 }
@@ -28,7 +28,7 @@ function discoverPanel(){
 function mountDiscover(){
  const el=document.getElementById('trendOverview')
  if(!el)return
- if(['http://127.0.0.1:18763','http://localhost:18763'].includes(location.origin)&&Date.now()-trendSync>300000){
+ if(studioMode==='owner'&&['http://127.0.0.1:18763','http://localhost:18763'].includes(location.origin)&&Date.now()-trendSync>300000){
   trendSync=Date.now()
   trendStatus='正在读取本机历史…'
   fetch('/history',{credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(5000)}).then(r=>{
