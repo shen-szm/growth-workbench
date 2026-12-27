@@ -165,11 +165,22 @@ function todayPage(){
  <div class="track">${stagesFilm.map((v,k)=>`<button class="${k===n?'active':''}" onclick="fset('step',${k});go(16)">${fget('pass'+k)?'✓ ':''}${v}</button>`).join('')}</div>
  <div class="row"><button class="primary" onclick="go(16)">继续${stagesFilm[n]} →</button><button onclick="go(7)">换个心理热点</button></div></section>
  <div class="duo"><section class="card"><h2>今天做三件事</h2>${[[7,'找一个观众正在问的问题','看榜单变化与同题内容'],[16,tasksFilm[n][0],'推进当前作品'],[18,'核对账号和播放趋势',opRecords().length+' 条作品快照 · 两平台分别统计']].map(([id,t,d],j)=>`<div class="line"><span><small>0${j+1}　${esc(d)}</small><br>${esc(t)}</span><button onclick="go(${id})">进入 →</button></div>`).join('')}</section>
- <section class="card"><small>我的科普栏目</small><h2>${esc(a.brand||'你先猜，我倒带。')}</h2><p>${esc(a.experiment||'本周只验证一个问题，例如「先放实验结果，能否提高 5 秒留存？」')}</p><div class="row"><button onclick="go(20)">头像实验与账号</button><button onclick="go(9)">发布日历</button><button onclick="go(15)">半年路径</button></div></section></div></div>`
+ <section class="card"><small>我的科普栏目</small><h2>${esc(a.brand||'黑猫负责体面，白猫负责尖叫。')}</h2><p>${esc(a.experiment||'本周只验证一个问题，例如「先放实验结果，能否提高 5 秒留存？」')}</p><div class="row"><button onclick="go(20)">账号与角色</button><button onclick="go(9)">发布日历</button><button onclick="go(15)">半年路径</button></div></section></div></div>`
 }
-const studioName='脑内加戏',studioBio='你先猜，我倒带。每期一个心理学小实验，看看大脑给生活加了什么戏。'
+const cast=[
+ {emblem:'cat',nickname:'猫有心事',bio:'黑猫负责体面，白猫负责尖叫。两只猫演一颗心，用心理学拆解日常内心戏。'},
+ {emblem:'goose',nickname:'鹅不慌',bio:'一只嘴硬的打工鹅。替你把内心戏演完，再用心理学拆穿它。'},
+ {emblem:'rabbit',nickname:'胡思兔想',bio:'一只爱用放大镜看消息的兔子。用心理学查一查，哪些是线索，哪些是脑补。'}
+]
+const {nickname:studioName,bio:studioBio}=cast[0]
 const avatarColors=['#223F42','#363e56','#583d49','#643f32'],classicColors=['#f6e7cf','#d4e3da','#dcdcef','#f4d9d6']
-function studioAvatar(tone,classic=false){
+function avatarType(profile){
+ if(profile.emblem==='classic'||profile.emblem==='cinema'||cast.some(c=>c.emblem===profile.emblem))return profile.emblem
+ return profile.nickname?'classic':'cat'
+}
+function studioAvatar(tone,emblem){
+ if(cast.some(c=>c.emblem===emblem))return 'mascot-'+emblem+'.webp'
+ const classic=emblem==='classic'
  const source=document.querySelector(classic?'#identityArt':'#cinemaArt').innerHTML.trim()
  const colors=classic?classicColors:avatarColors
  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(source.replace(colors[0],colors[tone]||colors[0]))
@@ -177,20 +188,22 @@ function studioAvatar(tone,classic=false){
 function refreshIdentity(){
  const profile=opsRead()
  document.querySelector('#identityTitle').textContent=profile.nickname||studioName
- document.querySelector('#identityIcon').src=studioAvatar(profile.tone,profile.emblem==='classic'||(!profile.emblem&&!!profile.nickname))
- document.title=(profile.nickname||studioName)+' · 科普创作工作台'
+ document.querySelector('#identityIcon').src=studioAvatar(profile.tone,avatarType(profile))
+ document.title=(profile.nickname||studioName)+' · 心理科普创作台'
 }
 function mountIdentity(){
  const profile=opsRead(),form=app.querySelector('#identityForm'),preview=form.querySelector('.portrait img')
  const {nickname,bio,tone:tones,emblem}=form.elements
- const note=form.querySelector('output')
+ const note=form.querySelector('output'),choices=form.querySelectorAll('.cast button')
  function render(){
   const classic=emblem.value==='classic'
+  form.querySelector('fieldset').hidden=!classic&&emblem.value!=='cinema'
+  choices.forEach((button,i)=>button.setAttribute('aria-pressed',String(cast[i].emblem===emblem.value&&cast[i].nickname===nickname.value.trim()&&cast[i].bio===bio.value.trim())))
   Array.from(tones).forEach((el,i)=>{
    el.style.background=(classic?classicColors:avatarColors)[i]
    el.setAttribute('aria-label',(classic?['杏仁','鼠尾草','雾紫','浅桃']:['深松绿','靛蓝','梅紫','陶棕'])[i])
   })
-  preview.src=studioAvatar(+tones.value,classic)
+  preview.src=studioAvatar(+tones.value,emblem.value)
   form.querySelector('h2').textContent=nickname.value.trim()||studioName
   form.querySelector('p').textContent=bio.value.trim()||studioBio
   note.textContent=''
@@ -199,11 +212,11 @@ function mountIdentity(){
   nickname.value=p.nickname||studioName
   bio.value=p.bio||studioBio
   tones.value=String(avatarColors[p.tone]?p.tone:0)
-  emblem.value=p.emblem==='classic'||(!p.emblem&&p.nickname)?'classic':'cinema'
+  emblem.value=avatarType(p)
   render()
  }
  loadProfile(profile)
- form.querySelector('#tryCinema').onclick=()=>{loadProfile({});note.textContent='预览中，保存后生效'}
+ choices.forEach((button,i)=>button.onclick=()=>{loadProfile(cast[i]);note.textContent='预览中，保存后生效'})
  form.querySelector('#resetIdentity').onclick=()=>loadProfile(opsRead())
  form.oninput=render
  form.onsubmit=e=>{
@@ -214,12 +227,14 @@ function mountIdentity(){
   }else note.textContent='未保存，请检查输入和存储空间'
  }
  form.querySelector('#getAvatar').onclick=async()=>{
-  await preview.decode()
-  const canvas=document.createElement('canvas')
-  canvas.width=canvas.height=1024
-  canvas.getContext('2d').drawImage(preview,0,0,1024,1024)
-  const link=document.createElement('a')
-  link.download='账号头像.png';link.href=canvas.toDataURL();link.click()
+  try{
+   await preview.decode()
+   const canvas=document.createElement('canvas')
+   canvas.width=canvas.height=1024
+   canvas.getContext('2d').drawImage(preview,0,0,1024,1024)
+   const link=document.createElement('a')
+   link.download='账号头像.png';link.href=canvas.toDataURL();link.click()
+  }catch{note.textContent='头像未能导出，请联网后刷新页面重试'}
  }
  form.querySelector('#copyProfile').onclick=async()=>{
   try{
@@ -228,25 +243,17 @@ function mountIdentity(){
   }catch{bio.focus();bio.select();note.textContent='请手动复制选中的简介'}
  }
 }
-
-const figureSource='https://doi.org/10.1037/a0029333',contrastSource='https://doi.org/10.1068/p7288'
-function mountIllusion(button){
- const art=document.querySelector('#cinemaArt').content.cloneNode(true)
- art.querySelector('svg').setAttribute('aria-hidden','true')
- button.querySelector('.reel').replaceChildren(art)
- function reveal(show){
-  button.setAttribute('aria-pressed',String(show))
-  button.querySelector('.riddle').hidden=show
-  button.querySelector('.answer').hidden=!show
-  button.querySelector('.replay').textContent=show?'倒带再看':'揭晓答案'
- }
- reveal(false)
- button.onclick=()=>reveal(button.getAttribute('aria-pressed')!=='true')
+const messageSource='https://www.sciencedirect.com/science/article/abs/pii/S0747563215301084'
+const toneSource='https://www.sciencedirect.com/science/article/pii/S2451958825001046'
+document.querySelector('#studioFavicon').href=studioAvatar(0,'cat')
+document.querySelector('#entry .innerVoice').onclick=function(){
+ const show=this.getAttribute('aria-pressed')!=='true'
+ this.setAttribute('aria-pressed',String(show))
+ this.querySelector('span').textContent=show?'完了！纸箱放哪儿了？':'老板发来「在吗？」'
+ this.querySelector('b').textContent=show?'收起心声':'偷听心声 →'
 }
-mountIllusion(document.querySelector('#entry .illusion'))
-document.querySelector('#studioFavicon').href=studioAvatar(0)
 function pilotId(wide){
- return filmList().find(i=>s['scProd'+i+'_pilot']==='popcorn1'&&isShort(i)===!wide)
+ return filmList().find(i=>s['scProd'+i+'_pilot']==='catMessage1'&&isShort(i)===!wide)
 }
 function pilotLabel(wide){
  return pilotId(wide)===undefined?'建草稿':'继续'
@@ -260,68 +267,75 @@ function startPilot(wide){
  if(i>9999999)return alert('草稿编号已用完，请先导出备份。')
  const key='scProd'+i+'_'
  const scenes=[
-  [3,"这桶爆米花里，藏了几个人？","头像原图居中，先让观众猜，暂不标答案。"],
-  [3,"先别看爆米花。看左边这条线。","收起桶身条纹，让左边缘亮起，图形位置固定。"],
-  [3,"鼻尖，嘴唇，下巴。","跟随擦笔声，依次标出三处轮廓。"],
-  [3,"右边还有一张脸！","亮起右边的轮廓，左右同时显形。"],
-  [4,"线没动。你把它当成了谁的边？","高亮同一条边，两侧交替变亮，先指桶，再指脸。"],
-  [4,"桶和脸，谁是主角？这叫图底关系。","切换图形和背景，下方写明图底关系。"]
+  [3,"老板只发了两个字。你觉得他要干吗？","老板的气泡弹出「在吗？」。停两秒，让观众猜下一句。"],
+  [3,"黑猫回「在的」。白猫连工位都收拾好了。","对照黑猫的回复和白猫的纸箱。白猫心声「完了，要被开了！」"],
+  [3,"等一下。他下一句是……","停在「对方正在输入」，打字点逐个亮起。"],
+  [3,"奶茶，你要几分糖？","弹出老板的第二条消息。纸箱换成奶茶。停一拍。"],
+  [4,"「在吗」是原话。「要被开了」是谁写的？","两栏并排呈现老板的原话和白猫的猜测。"]
  ]
  if(wide)scenes.push(
-  [5,"但等等。是那两颗星星，让你把它认成了脸吗？","还原头像，单独圈出星星，短暂停留。"],
-  [5,"把它们拿掉。鼻尖和嘴唇的轮廓还在。","两颗星同时消失，形状保持原位。"],
-  [5,"再去掉装饰，只留下明暗和轮廓。","去掉条纹、爆米花和颜色，显示黑白剪影。"],
-  [6,"现在只调亮右边。哪一版更容易看出两张脸？","同屏等大对比 A 两侧同亮、B 右侧更亮，标识只变明暗。"],
-  [6,"在一项鲁宾杯实验里，两边明暗不同时，观众更常报告看到了脸。","保留两幅图，标出研究结论和 DOI 10.1068/p7288。"],
-  [5,"这张图是改编演示。你的感受和研究结果可以不同。","显示改编演示提示，不呈现虚构统计图。"],
-  [4,"第一眼看到什么，推不出你的性格。","完整头像归位，强调单次感受的局限。"],
-  [4,"再看一遍。你能让桶和脸来回切换吗？","原图停留，邀请观众自己切换，回到首帧。"]
+  [5,"可要是老板刚退回了你的方案呢？","只补一条上文「这个方案要再改一次」。重复相同的「在吗？」。"],
+  [5,"换个上文。十分钟前，大家刚在群里拼奶茶。","对照展示上文「大家要喝什么？」和同一条消息。"],
+  [5,"同样两个字，为什么这次能猜出别的答案？","两版消息并列，只标出上下文的变化，给三秒思考。"],
+  [5,"根据上下文调整判断，很合理。我们关心的是另一件事。","框出真实上文，撤掉白猫所添加的猜测。"],
+  [6,"线索不够时，反复把模糊消息读成威胁，叫负性解释偏差。","显示研究标题缩写 RU mad @ me?，注明模糊短信情境研究。"],
+  [5,"研究也发现，日常交流里，人们常能读懂彼此的语气。","显示 I get u 研究。区分语气判断和猜测具体意图。"],
+  [5,"猜错一次，给不了你任何诊断。试着把这句话分两栏。","左栏放原话，右栏放自己的解读。研究出处列在简介里。"],
+  [5,"一栏写他真的说了什么。一栏写我自己加了什么。","两栏填入「在吗？」和「我要被开了」。出现回复「在的，什么事呀？」。"],
+  [3,"所以奶茶呢？三分糖，十分慌。","收尾定格奶茶单，白猫说出冷笑话。"]
  )
- else scenes.push([4,"遮住星星，你还能看见脸吗？","收掉两颗星，保留轮廓，最后回到开头。"])
+ else scenes.push(
+  [4,"信息不全时，总往坏处猜，叫负性解释偏差。","高亮「总」，说明这是反复出现的倾向，一次猜错不能给人贴标签。"],
+  [4,"白猫，你的奶茶呢？三分糖，十分慌。","奶茶单上打出三分糖、十分慌。最后一帧收回老板的第一句。"]
+ )
  let clock=0
  const rows=scenes.map(([dur,voice,visual])=>({dur,voice,visual,method:'程序动画',audio:'',motion:'',asset:'',ok:false}))
  const script=rows.map(r=>clock+'–'+(clock+=r.dur)+' 秒 '+r.voice).join('\n')
- s[key+'pilot']='popcorn1'
+ s[key+'pilot']='catMessage1'
  s[key+'wide']=wide
- s['scTitle'+i]=wide?'一条线，怎么同时画出一桶爆米花和两张脸？':'这桶爆米花里，藏了几个人？'
- s['scAlt'+i]='谁在和你一起看电影？'
- s['scAngle'+i]='先找人，再倒带看同一条边。'+(wide?'比较两侧明暗相同和不同的剪影。':'遮住星星，试一试还能不能看见侧脸。')
- s['scSource'+i]='图底关系和边界归属。Wagemans 等综述 '+figureSource+(wide?'\n鲁宾杯的两侧明暗不同，实验中参与者更常报告侧脸。Face or Vase? Areal Homogeneity Effect '+contrastSource:'')
- s[key+'limit']='原创图示，不能从个人体验推断性格或人群比例。'+(wide?'改编演示与原研究刺激不同，且揭晓可能影响再次观看。':'')
+ s['scTitle'+i]=wide?'老板只发了「在吗」，我怎么连工位都收拾好了？｜猫有心事 01':'老板只发了「在吗」，我连工位都收拾好了'
+ s['scAlt'+i]='看到老板的「在吗」，你脑子里蹦出的第一句话是什么？'
+ s['scAngle'+i]='黑猫回消息，白猫演内心戏。先让观众猜下一句，揭晓后把原话和猜测分开。'+(wide?'对比两条不同的上文，解释上下文怎样改变判断。':'')
+ s['scSource'+i]='模糊短信的解释偏差研究，情境任务使用大学生样本。RU mad @ me? '+messageSource+(wide?'\n日常短信和邮件中，接收者往往能读懂情绪倾向。研究没有测猜下一句话的准确率。I get u '+toneSource:'')
+ s[key+'limit']='老板与奶茶是原创虚构情节。一次猜测不能判断心理状态，已有真实负面线索时要考虑上下文。'
  s['scText'+i]=s[key+'basis']=script
  s[key+'shots']=JSON.stringify(rows)
  s[key+'step']=3
- s[key+'style']=(wide?'横屏 16∶9':'竖屏 9∶16')+'，松绿、奶油黄、陶橙。沿同一条轮廓切换图底，保留阅读停顿。'
- s[key+'cover']=wide?'一条线，两个答案。左侧写题，右侧放完整图案。':'藏了几个人？头像居中，不画答案。'
- s['scPost'+i]='一桶爆米花，一场关于图底关系的小实验。'+(wide?'A 和 B 哪张更容易看到脸？两张都一样也可以。':'你是看到哪一步，才发现它的？')+'\n参考资料　'+figureSource+(wide?'　'+contrastSource:'')
- s['scTrial'+i]='试换开头提问，保持画面和时长一致。同平台发布后 72 小时记录'+(wide?'揭晓前后留存和观众对明暗对照的反馈。':'5 秒留存和提到遮星实验的评论。')+'样本少时只记观察，不推断因果。'
+ s[key+'style']=(wide?'横屏 16∶9':'竖屏 9∶16')+'，薄荷绿和奶油白。黑猫说出口、白猫演内心。原话用对话框，猜测用手写旁白。'
+ s[key+'cover']=wide?'老板的「在吗」，你读出了什么？黑白猫表情对照。':'老板发来「在吗」，我已打包。先不展示奶茶。'
+ s['scPost'+i]='黑猫负责体面，白猫负责尖叫。你替老板补的下一句话是什么？\n原创剧情演示，单次选择无法判断一个人的心理状态。\n参考　'+messageSource+(wide?'\n'+toneSource:'')
+ s['scTrial'+i]='下一条只改首句，保持时长和画面风格接近。发布后 72 小时，同平台对比'+(wide?'反转前后留存，以及观众举出的其他上下文。':'5 秒留存，记录评论里观众猜出的下一句。')+'样本少时只记观察，不推断因果。'
  filmSelect(i)
 }
 function costPage(){
  const a=opsRead(),ids=[...filmList(),...Array.from({length:12},(_,i)=>i)]
  app.innerHTML=opStyle+`<div class="ops"><h1>账号与投入</h1><form class="card" id="identityForm">
 <div class="portrait"><img alt="圆形头像预览"><div><small>账号预览　/　抖音 · B 站</small><h2></h2><p></p></div></div>
+<div class="cast" role="group" aria-label="预览整套昵称、头像和简介">${cast.map(c=>`<button type="button" title="试用整套昵称、头像和简介"><img src="${studioAvatar(0,c.emblem)}" alt="">${c.nickname}</button>`).join('')}</div>
 <div class="entry"><label>账号昵称<input name="nickname" maxlength="20" autocomplete="off"></label>
-<label>头像图案<select name="emblem"><option value="cinema">双人爆米花</option><option value="classic">立体眼镜 · 经典款</option></select></label>
+<label>头像图案<select name="emblem">${cast.map(c=>`<option value="${c.emblem}">${c.nickname}</option>`).join('')}<option value="cinema">双人爆米花</option><option value="classic">立体眼镜 · 经典款</option></select></label>
 <fieldset><legend>头像底色</legend>${avatarColors.map((c,i)=>`<input type="radio" name="tone" value="${i}">`).join('')}</fieldset></div>
 <label>主页简介<textarea name="bio" rows="2" maxlength="80"></textarea></label>
-<div class="row"><button class="primary">保存资料</button><button type="button" id="getAvatar">下载头像 PNG</button><button type="button" id="copyProfile">复制昵称和简介</button><button type="button" id="tryCinema">试用「脑内加戏」</button><button type="button" id="resetIdentity">撤销未保存修改</button><output aria-live="polite"></output></div></form>
-<section class="pilot"><div id="pilotGame"></div><div>
-<small>头像小剧场　/　第 01 期</small><h2>把头像拍成第一期</h2>
-<p>先让观众找人。倒带，沿桶边画出鼻尖、嘴唇和下巴。最后遮住星星，看看还能不能看到脸。</p>
-<div class="row"><button class="primary" onclick="startPilot(false)">${pilotLabel(false)} · 抖音 24 秒</button><button onclick="startPilot(true)">${pilotLabel(true)} · B 站 60 秒</button></div>
-<details><summary>背后的心理学和复盘方法</summary>
-<p>同一条边，可以被看作桶的轮廓，也可以被看作侧脸的轮廓。这叫图底关系。B 站版再改变一侧的明暗，观察感受有没有变化。第一眼的选择无法判断性格。</p>
-<p>${link(['图底知觉综述',figureSource])}　${link(['鲁宾杯的明暗实验',contrastSource])}</p>
-<p>首轮只换提问，画面和剪辑保持一致。抖音看 5 秒留存，B 站看揭晓前后的留存变化。同平台、相近时长，发布 72 小时再比较。样本少时只记录现象。</p></details></div></section>
+<div class="row"><button class="primary">保存资料</button><button type="button" id="getAvatar">下载头像 PNG</button><button type="button" id="copyProfile">复制昵称和简介</button><button type="button" id="resetIdentity">撤销未保存修改</button><output aria-live="polite"></output></div></form>
+<section class="pilot"><div id="pilotGame"><img src="mascot-cat.webp" alt="淡定的黑猫和尖叫的白猫"></div><div>
+<small>猫有心事　/　第 01 集</small><h2>老板只发了「在吗」，我连工位都收拾好了</h2>
+<p>黑猫秒回「在的」。白猫已经开始打包。你猜，老板下一句会发什么？</p>
+<button class="spoiler" type="button" aria-pressed="false">偷看下一条消息 →</button>
+<p class="row"><button class="primary" onclick="startPilot(false)">${pilotLabel(false)} · 抖音 24 秒</button><button onclick="startPilot(true)">${pilotLabel(true)} · B 站 60 秒</button></p>
+<details><summary>为什么会脑补？这期怎么复盘？</summary>
+<p>信息不足时，反复把模糊的消息理解成威胁，叫负性解释偏差。单次猜测说明不了一个人的心理状态。B 站版多做一步，换掉上一条消息，观察你的猜测会不会改变。</p>
+<p>${link(['模糊短信研究',messageSource])}　${link(['日常交流中的语气判断',toneSource])}</p>
+<p>下一期只调整开场。抖音看 5 秒留存，B 站看揭晓前后的留存。同平台、相近时长，发布 72 小时再比较。样本少时只记录现象。</p></details></div></section>
 <section class="banner"><h2>这周，给谁讲什么？</h2>${[['brand','栏目定位 · 观众、问题、独特呈现'],['visual','画面与声音 · 配色、角色、语气'],['experiment','本周实验 · 只改一项，写下评价指标']].map(([k,v])=>`<label>${v}<textarea rows="2" onchange="opsWrite({${k}:this.value})">${esc(a[k])}</textarea></label>`).join('')}</section>
  <section class="card"><h2 id="costTotal"></h2><small>全部作品累计 · 逐片记录实际用时和生成、素材等开销。空白代表尚未记录。</small>
  <div class="line"><b style="flex:1">点击标题继续制作</b><b style="width:75px">分钟</b><b style="width:75px">费用 / 元</b></div>
  ${ids.map(i=>`<div class="line"><button style="flex:1;white-space:normal;text-align:left" onclick="filmSelect(${i})">${esc(filmName(i))}</button>${['minutes','money'].map(k=>`<input type="number" min="0" step="0.01" aria-label="${k==='money'?'费用':'分钟'}" data-cost="${k}" value="${Number(s['scProd'+i+'_'+k])||''}" onchange="if(this.checkValidity()){s.scProd${i}_${k}=this.value;save();costSum()}else this.reportValidity()">`).join('')}</div>`).join('')}</section></div>`
  mountIdentity()
- const demo=document.querySelector('#entry .illusion').cloneNode(true)
- mountIllusion(demo)
- app.querySelector('#pilotGame').append(demo)
+ app.querySelector('.spoiler').onclick=function(){
+  const show=this.getAttribute('aria-pressed')!=='true'
+  this.setAttribute('aria-pressed',String(show))
+  this.textContent=show?'老板　奶茶要几分糖？　　白猫　三分糖，十分慌。':'偷看下一条消息 →'
+ }
  costSum()
 }
 function costSum(){
