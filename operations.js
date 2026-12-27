@@ -204,6 +204,7 @@ function mountIdentity(){
    el.setAttribute('aria-label',(classic?['杏仁','鼠尾草','雾紫','浅桃']:['深松绿','靛蓝','梅紫','陶棕'])[i])
   })
   preview.src=studioAvatar(+tones.value,emblem.value)
+  form.querySelector('#getAvatar').textContent=preview.src.startsWith('file:')?'打开头像原图':'下载头像 PNG'
   form.querySelector('h2').textContent=nickname.value.trim()||studioName
   form.querySelector('p').textContent=bio.value.trim()||studioBio
   note.textContent=''
@@ -228,11 +229,16 @@ function mountIdentity(){
  }
  form.querySelector('#getAvatar').onclick=async()=>{
   try{
+   const link=document.createElement('a')
+   if(preview.src.startsWith('file:')){
+    link.href=preview.src;link.target='_blank';link.rel='noopener';link.click()
+    note.textContent='原图已在新标签打开，右键或长按另存为 WebP'
+    return
+   }
    await preview.decode()
    const canvas=document.createElement('canvas')
    canvas.width=canvas.height=1024
    canvas.getContext('2d').drawImage(preview,0,0,1024,1024)
-   const link=document.createElement('a')
    link.download='账号头像.png';link.href=canvas.toDataURL();link.click()
   }catch{note.textContent='头像未能导出，请联网后刷新页面重试'}
  }
