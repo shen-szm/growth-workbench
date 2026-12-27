@@ -165,37 +165,50 @@ function todayPage(){
  <div class="track">${stagesFilm.map((v,k)=>`<button class="${k===n?'active':''}" onclick="fset('step',${k});go(16)">${fget('pass'+k)?'✓ ':''}${v}</button>`).join('')}</div>
  <div class="row"><button class="primary" onclick="go(16)">继续${stagesFilm[n]} →</button><button onclick="go(7)">换个心理热点</button></div></section>
  <div class="duo"><section class="card"><h2>今天做三件事</h2>${[[7,'找一个观众正在问的问题','看榜单变化与同题内容'],[16,tasksFilm[n][0],'推进当前作品'],[18,'核对账号和播放趋势',opRecords().length+' 条作品快照 · 两平台分别统计']].map(([id,t,d],j)=>`<div class="line"><span><small>0${j+1}　${esc(d)}</small><br>${esc(t)}</span><button onclick="go(${id})">进入 →</button></div>`).join('')}</section>
- <section class="card"><small>我的科普栏目</small><h2>${esc(a.brand||'先写一句定位')}</h2><p>${esc(a.experiment||'本周只验证一个问题，例如「先放实验结果，能否提高 5 秒留存？」')}</p><div class="row"><button onclick="go(20)">账号与投入</button><button onclick="go(9)">发布日历</button><button onclick="go(15)">半年路径</button></div></section></div></div>`
+ <section class="card"><small>我的科普栏目</small><h2>${esc(a.brand||'你先猜，我倒带。')}</h2><p>${esc(a.experiment||'本周只验证一个问题，例如「先放实验结果，能否提高 5 秒留存？」')}</p><div class="row"><button onclick="go(20)">头像实验与账号</button><button onclick="go(9)">发布日历</button><button onclick="go(15)">半年路径</button></div></section></div></div>`
 }
-const studioName='脑内放映室',studioBio='用 AI 画面和小实验，讲清生活里的心理现象。',avatarColors=['#f6e7cf','#d4e3da','#dcdcef','#f4d9d6']
-function studioAvatar(tone){
- const source=document.querySelector('#identityArt').innerHTML.trim()
- return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(source.replace('#f6e7cf',avatarColors[tone]||avatarColors[0]))
+const studioName='脑内加戏',studioBio='你先猜，我倒带。每期一个心理学小实验，看看大脑给生活加了什么戏。'
+const avatarColors=['#223F42','#363e56','#583d49','#643f32'],classicColors=['#f6e7cf','#d4e3da','#dcdcef','#f4d9d6']
+function studioAvatar(tone,classic=false){
+ const source=document.querySelector(classic?'#identityArt':'#cinemaArt').innerHTML.trim()
+ const colors=classic?classicColors:avatarColors
+ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(source.replace(colors[0],colors[tone]||colors[0]))
 }
 function refreshIdentity(){
  const profile=opsRead()
  document.querySelector('#identityTitle').textContent=profile.nickname||studioName
- document.querySelector('#identityIcon').src=studioAvatar(profile.tone)
+ document.querySelector('#identityIcon').src=studioAvatar(profile.tone,profile.emblem==='classic'||(!profile.emblem&&!!profile.nickname))
  document.title=(profile.nickname||studioName)+' · 科普创作工作台'
 }
 function mountIdentity(){
- const profile=opsRead(),form=app.querySelector('#identityForm'),preview=form.querySelector('img')
- const nickname=form.elements.nickname,bio=form.elements.bio,tones=form.elements.tone
- nickname.value=profile.nickname||studioName
- bio.value=profile.bio||studioBio
- tones.value=String(avatarColors[profile.tone]?profile.tone:0)
+ const profile=opsRead(),form=app.querySelector('#identityForm'),preview=form.querySelector('.portrait img')
+ const {nickname,bio,tone:tones,emblem}=form.elements
  const note=form.querySelector('output')
  function render(){
-  preview.src=studioAvatar(+tones.value)
+  const classic=emblem.value==='classic'
+  Array.from(tones).forEach((el,i)=>{
+   el.style.background=(classic?classicColors:avatarColors)[i]
+   el.setAttribute('aria-label',(classic?['杏仁','鼠尾草','雾紫','浅桃']:['深松绿','靛蓝','梅紫','陶棕'])[i])
+  })
+  preview.src=studioAvatar(+tones.value,classic)
   form.querySelector('h2').textContent=nickname.value.trim()||studioName
   form.querySelector('p').textContent=bio.value.trim()||studioBio
   note.textContent=''
  }
- render()
+ function loadProfile(p){
+  nickname.value=p.nickname||studioName
+  bio.value=p.bio||studioBio
+  tones.value=String(avatarColors[p.tone]?p.tone:0)
+  emblem.value=p.emblem==='classic'||(!p.emblem&&p.nickname)?'classic':'cinema'
+  render()
+ }
+ loadProfile(profile)
+ form.querySelector('#tryCinema').onclick=()=>{loadProfile({});note.textContent='预览中，保存后生效'}
+ form.querySelector('#resetIdentity').onclick=()=>loadProfile(opsRead())
  form.oninput=render
  form.onsubmit=e=>{
   e.preventDefault()
-  if(opsWrite({nickname:nickname.value.trim()||studioName,bio:bio.value.trim()||studioBio,tone:+tones.value})){
+  if(opsWrite({nickname:nickname.value.trim()||studioName,bio:bio.value.trim()||studioBio,tone:+tones.value,emblem:emblem.value})){
    refreshIdentity()
    note.textContent=studioMode==='guest'?'仅本次体验有效':'已保存到工作台，平台主页需自行修改'
   }else note.textContent='未保存，请检查输入和存储空间'
@@ -216,21 +229,99 @@ function mountIdentity(){
  }
 }
 
-const defaultAvatar=studioAvatar(0)
-document.querySelector('.art .brandIcon').src=defaultAvatar
-document.querySelector('#mascot').setAttribute('href',defaultAvatar)
-document.querySelector('#studioFavicon').href=defaultAvatar
+const figureSource='https://doi.org/10.1037/a0029333',contrastSource='https://doi.org/10.1068/p7288'
+function mountIllusion(button){
+ const art=document.querySelector('#cinemaArt').content.cloneNode(true)
+ art.querySelector('svg').setAttribute('aria-hidden','true')
+ button.querySelector('.reel').replaceChildren(art)
+ function reveal(show){
+  button.setAttribute('aria-pressed',String(show))
+  button.querySelector('.riddle').hidden=show
+  button.querySelector('.answer').hidden=!show
+  button.querySelector('.replay').textContent=show?'倒带再看':'揭晓答案'
+ }
+ reveal(false)
+ button.onclick=()=>reveal(button.getAttribute('aria-pressed')!=='true')
+}
+mountIllusion(document.querySelector('#entry .illusion'))
+document.querySelector('#studioFavicon').href=studioAvatar(0)
+function pilotId(wide){
+ return filmList().find(i=>s['scProd'+i+'_pilot']==='popcorn1'&&isShort(i)===!wide)
+}
+function pilotLabel(wide){
+ return pilotId(wide)===undefined?'建草稿':'继续'
+}
+function startPilot(wide){
+ const existing=pilotId(wide)
+ if(existing!==undefined)return filmSelect(existing)
+ const used=new Set(Object.keys(s).map(k=>Number(k.match(/^sc[a-zA-Z]+(\d+)(?:_|$)/)?.[1])))
+ let i=12
+ while(used.has(i))i++
+ if(i>9999999)return alert('草稿编号已用完，请先导出备份。')
+ const key='scProd'+i+'_'
+ const scenes=[
+  [3,"这桶爆米花里，藏了几个人？","头像原图居中，先让观众猜，暂不标答案。"],
+  [3,"先别看爆米花。看左边这条线。","收起桶身条纹，让左边缘亮起，图形位置固定。"],
+  [3,"鼻尖，嘴唇，下巴。","跟随擦笔声，依次标出三处轮廓。"],
+  [3,"右边还有一张脸！","亮起右边的轮廓，左右同时显形。"],
+  [4,"线没动。你把它当成了谁的边？","高亮同一条边，两侧交替变亮，先指桶，再指脸。"],
+  [4,"桶和脸，谁是主角？这叫图底关系。","切换图形和背景，下方写明图底关系。"]
+ ]
+ if(wide)scenes.push(
+  [5,"但等等。是那两颗星星，让你把它认成了脸吗？","还原头像，单独圈出星星，短暂停留。"],
+  [5,"把它们拿掉。鼻尖和嘴唇的轮廓还在。","两颗星同时消失，形状保持原位。"],
+  [5,"再去掉装饰，只留下明暗和轮廓。","去掉条纹、爆米花和颜色，显示黑白剪影。"],
+  [6,"现在只调亮右边。哪一版更容易看出两张脸？","同屏等大对比 A 两侧同亮、B 右侧更亮，标识只变明暗。"],
+  [6,"在一项鲁宾杯实验里，两边明暗不同时，观众更常报告看到了脸。","保留两幅图，标出研究结论和 DOI 10.1068/p7288。"],
+  [5,"这张图是改编演示。你的感受和研究结果可以不同。","显示改编演示提示，不呈现虚构统计图。"],
+  [4,"第一眼看到什么，推不出你的性格。","完整头像归位，强调单次感受的局限。"],
+  [4,"再看一遍。你能让桶和脸来回切换吗？","原图停留，邀请观众自己切换，回到首帧。"]
+ )
+ else scenes.push([4,"遮住星星，你还能看见脸吗？","收掉两颗星，保留轮廓，最后回到开头。"])
+ let clock=0
+ const rows=scenes.map(([dur,voice,visual])=>({dur,voice,visual,method:'程序动画',audio:'',motion:'',asset:'',ok:false}))
+ const script=rows.map(r=>clock+'–'+(clock+=r.dur)+' 秒 '+r.voice).join('\n')
+ s[key+'pilot']='popcorn1'
+ s[key+'wide']=wide
+ s['scTitle'+i]=wide?'一条线，怎么同时画出一桶爆米花和两张脸？':'这桶爆米花里，藏了几个人？'
+ s['scAlt'+i]='谁在和你一起看电影？'
+ s['scAngle'+i]='先找人，再倒带看同一条边。'+(wide?'比较两侧明暗相同和不同的剪影。':'遮住星星，试一试还能不能看见侧脸。')
+ s['scSource'+i]='图底关系和边界归属。Wagemans 等综述 '+figureSource+(wide?'\n鲁宾杯的两侧明暗不同，实验中参与者更常报告侧脸。Face or Vase? Areal Homogeneity Effect '+contrastSource:'')
+ s[key+'limit']='原创图示，不能从个人体验推断性格或人群比例。'+(wide?'改编演示与原研究刺激不同，且揭晓可能影响再次观看。':'')
+ s['scText'+i]=s[key+'basis']=script
+ s[key+'shots']=JSON.stringify(rows)
+ s[key+'step']=3
+ s[key+'style']=(wide?'横屏 16∶9':'竖屏 9∶16')+'，松绿、奶油黄、陶橙。沿同一条轮廓切换图底，保留阅读停顿。'
+ s[key+'cover']=wide?'一条线，两个答案。左侧写题，右侧放完整图案。':'藏了几个人？头像居中，不画答案。'
+ s['scPost'+i]='一桶爆米花，一场关于图底关系的小实验。'+(wide?'A 和 B 哪张更容易看到脸？两张都一样也可以。':'你是看到哪一步，才发现它的？')+'\n参考资料　'+figureSource+(wide?'　'+contrastSource:'')
+ s['scTrial'+i]='试换开头提问，保持画面和时长一致。同平台发布后 72 小时记录'+(wide?'揭晓前后留存和观众对明暗对照的反馈。':'5 秒留存和提到遮星实验的评论。')+'样本少时只记观察，不推断因果。'
+ filmSelect(i)
+}
 function costPage(){
  const a=opsRead(),ids=[...filmList(),...Array.from({length:12},(_,i)=>i)]
  app.innerHTML=opStyle+`<div class="ops"><h1>账号与投入</h1><form class="card" id="identityForm">
 <div class="portrait"><img alt="圆形头像预览"><div><small>账号预览　/　抖音 · B 站</small><h2></h2><p></p></div></div>
-<div class="entry"><label>账号昵称<input name="nickname" maxlength="20" autocomplete="off"></label><fieldset><legend>头像底色</legend>${avatarColors.map((c,i)=>`<input type="radio" name="tone" value="${i}" aria-label="${['杏仁','鼠尾草','雾紫','浅桃'][i]}" style="background:${c}">`).join('')}</fieldset></div>
+<div class="entry"><label>账号昵称<input name="nickname" maxlength="20" autocomplete="off"></label>
+<label>头像图案<select name="emblem"><option value="cinema">双人爆米花</option><option value="classic">立体眼镜 · 经典款</option></select></label>
+<fieldset><legend>头像底色</legend>${avatarColors.map((c,i)=>`<input type="radio" name="tone" value="${i}">`).join('')}</fieldset></div>
 <label>主页简介<textarea name="bio" rows="2" maxlength="80"></textarea></label>
-<div class="row"><button class="primary">保存资料</button><button type="button" id="getAvatar">下载头像 PNG</button><button type="button" id="copyProfile">复制昵称和简介</button><output aria-live="polite"></output></div></form><section class="banner"><h2>这周，给谁讲什么？</h2>${[['brand','栏目定位 · 观众、问题、独特呈现'],['visual','画面与声音 · 配色、角色、语气'],['experiment','本周实验 · 只改一项，写下评价指标']].map(([k,v])=>`<label>${v}<textarea rows="2" onchange="opsWrite({${k}:this.value})">${esc(a[k])}</textarea></label>`).join('')}</section>
+<div class="row"><button class="primary">保存资料</button><button type="button" id="getAvatar">下载头像 PNG</button><button type="button" id="copyProfile">复制昵称和简介</button><button type="button" id="tryCinema">试用「脑内加戏」</button><button type="button" id="resetIdentity">撤销未保存修改</button><output aria-live="polite"></output></div></form>
+<section class="pilot"><div id="pilotGame"></div><div>
+<small>头像小剧场　/　第 01 期</small><h2>把头像拍成第一期</h2>
+<p>先让观众找人。倒带，沿桶边画出鼻尖、嘴唇和下巴。最后遮住星星，看看还能不能看到脸。</p>
+<div class="row"><button class="primary" onclick="startPilot(false)">${pilotLabel(false)} · 抖音 24 秒</button><button onclick="startPilot(true)">${pilotLabel(true)} · B 站 60 秒</button></div>
+<details><summary>背后的心理学和复盘方法</summary>
+<p>同一条边，可以被看作桶的轮廓，也可以被看作侧脸的轮廓。这叫图底关系。B 站版再改变一侧的明暗，观察感受有没有变化。第一眼的选择无法判断性格。</p>
+<p>${link(['图底知觉综述',figureSource])}　${link(['鲁宾杯的明暗实验',contrastSource])}</p>
+<p>首轮只换提问，画面和剪辑保持一致。抖音看 5 秒留存，B 站看揭晓前后的留存变化。同平台、相近时长，发布 72 小时再比较。样本少时只记录现象。</p></details></div></section>
+<section class="banner"><h2>这周，给谁讲什么？</h2>${[['brand','栏目定位 · 观众、问题、独特呈现'],['visual','画面与声音 · 配色、角色、语气'],['experiment','本周实验 · 只改一项，写下评价指标']].map(([k,v])=>`<label>${v}<textarea rows="2" onchange="opsWrite({${k}:this.value})">${esc(a[k])}</textarea></label>`).join('')}</section>
  <section class="card"><h2 id="costTotal"></h2><small>全部作品累计 · 逐片记录实际用时和生成、素材等开销。空白代表尚未记录。</small>
  <div class="line"><b style="flex:1">点击标题继续制作</b><b style="width:75px">分钟</b><b style="width:75px">费用 / 元</b></div>
  ${ids.map(i=>`<div class="line"><button style="flex:1;white-space:normal;text-align:left" onclick="filmSelect(${i})">${esc(filmName(i))}</button>${['minutes','money'].map(k=>`<input type="number" min="0" step="0.01" aria-label="${k==='money'?'费用':'分钟'}" data-cost="${k}" value="${Number(s['scProd'+i+'_'+k])||''}" onchange="if(this.checkValidity()){s.scProd${i}_${k}=this.value;save();costSum()}else this.reportValidity()">`).join('')}</div>`).join('')}</section></div>`
  mountIdentity()
+ const demo=document.querySelector('#entry .illusion').cloneNode(true)
+ mountIllusion(demo)
+ app.querySelector('#pilotGame').append(demo)
  costSum()
 }
 function costSum(){
