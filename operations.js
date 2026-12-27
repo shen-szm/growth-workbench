@@ -165,10 +165,11 @@ function todayPage(){
  <div class="track">${stagesFilm.map((v,k)=>`<button class="${k===n?'active':''}" onclick="fset('step',${k});go(16)">${fget('pass'+k)?'✓ ':''}${v}</button>`).join('')}</div>
  <div class="row"><button class="primary" onclick="go(16)">继续${stagesFilm[n]} →</button><button onclick="go(7)">换个心理热点</button></div></section>
  <div class="duo"><section class="card"><h2>今天做三件事</h2>${[[7,'找一个观众正在问的问题','看榜单变化与同题内容'],[16,tasksFilm[n][0],'推进当前作品'],[18,'核对账号和播放趋势',opRecords().length+' 条作品快照 · 两平台分别统计']].map(([id,t,d],j)=>`<div class="line"><span><small>0${j+1}　${esc(d)}</small><br>${esc(t)}</span><button onclick="go(${id})">进入 →</button></div>`).join('')}</section>
- <section class="card"><small>我的科普栏目</small><h2>${esc(a.brand||'黑猫负责体面，白猫负责尖叫。')}</h2><p>${esc(a.experiment||'本周只验证一个问题，例如「先放实验结果，能否提高 5 秒留存？」')}</p><div class="row"><button onclick="go(20)">账号与角色</button><button onclick="go(9)">发布日历</button><button onclick="go(15)">半年路径</button></div></section></div></div>`
+ <section class="card"><small>我的科普栏目</small><h2>${esc(a.brand||catSlogan)}</h2><p>${esc(a.experiment||'本周只验证一个问题，例如「先放实验结果，能否提高 5 秒留存？」')}</p><div class="row"><button onclick="go(20)">账号与角色</button><button onclick="go(9)">发布日历</button><button onclick="go(15)">半年路径</button></div></section></div></div>`
 }
+const catSlogan=document.querySelector('#entry .dialogue').textContent
 const cast=[
- {emblem:'cat',nickname:'猫有心事',bio:'黑猫负责体面，白猫负责尖叫。两只猫演一颗心，用心理学拆解日常内心戏。'},
+ {emblem:'cat',nickname:'猫有心事',bio:catSlogan+'两只猫演一颗心，用心理学拆解日常内心戏。'},
  {emblem:'goose',nickname:'鹅不慌',bio:'一只嘴硬的打工鹅。替你把内心戏演完，再用心理学拆穿它。'},
  {emblem:'rabbit',nickname:'胡思兔想',bio:'一只爱用放大镜看消息的兔子。用心理学查一查，哪些是线索，哪些是脑补。'}
 ]
@@ -309,7 +310,7 @@ function startPilot(wide){
  s[key+'step']=3
  s[key+'style']=(wide?'横屏 16∶9':'竖屏 9∶16')+'，薄荷绿和奶油白。黑猫说出口、白猫演内心。原话用对话框，猜测用手写旁白。'
  s[key+'cover']=wide?'老板的「在吗」，你读出了什么？黑白猫表情对照。':'老板发来「在吗」，我已打包。先不展示奶茶。'
- s['scPost'+i]='黑猫负责体面，白猫负责尖叫。你替老板补的下一句话是什么？\n原创剧情演示，单次选择无法判断一个人的心理状态。\n参考　'+messageSource+(wide?'\n'+toneSource:'')
+ s['scPost'+i]='你替老板补的下一句话是什么？\n\n'+catSlogan+'\n原创剧情演示，单次选择无法判断一个人的心理状态。\n参考　'+messageSource+(wide?'\n'+toneSource:'')
  s['scTrial'+i]='下一条只改首句，保持时长和画面风格接近。发布后 72 小时，同平台对比'+(wide?'反转前后留存，以及观众举出的其他上下文。':'5 秒留存，记录评论里观众猜出的下一句。')+'样本少时只记观察，不推断因果。'
  filmSelect(i)
 }
