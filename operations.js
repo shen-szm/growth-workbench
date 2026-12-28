@@ -158,14 +158,48 @@ async function readOpsFile(input){
  if(!file)return
  try{if(file.size>2000000)throw Error();opAdd(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()))}catch{alert('请选择 2 MB 以内的 UTF-8 CSV 文件。')}
 }
+let todayRows=[]
+function todayHot(){
+ const el=document.getElementById('todayTopics')
+ if(!el)return
+ const seen=new Set()
+ todayRows=sortHot(topicCandidates(),'priority').filter(h=>{
+  if(seen.has(h.principle))return false
+  seen.add(h.principle);return true
+ }).slice(0,3)
+ el.innerHTML=todayRows.length?todayRows.map((h,j)=>topicLine(h,j,true)).join(''):`<p class="noHot">${hotBusy?'正在核对公开榜单…':'暂无匹配的公开标题。可到选题库手动导入。'}</p>`
+}
+function openTodayHot(j,drafts=false){
+ hotRows=todayRows[j]?[todayRows[j]]:[]
+ hotPick=0;hotSearch='';hotSource='';hotGroup='';savedOnly=drafts;hotOrder='priority'
+ go(7)
+ if(todayRows[j]&&innerWidth<=760)document.getElementById('pitch')?.scrollIntoView({block:'start'})
+}
 function todayPage(){
  const i=filmId(),n=filmStage(),a=opsRead()
- app.innerHTML=opStyle+`<div class="ops"><div class="title"><h1>今日创作</h1><small>${new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'})}　·　${studioMode==='guest'?'游客演示':syncEnabled?'本机数据库':'浏览器版'}</small></div>
- <section class="banner"><small>${isShort(i)?'抖音':'B 站'}　/　${i<12?formatDay(i):'独立草稿'}　/　第 ${n+1} 步</small><h1>${esc(filmName(i))}</h1><p>${tasksFilm[n][1]}</p>
- <div class="track">${stagesFilm.map((v,k)=>`<button class="${k===n?'active':''}" onclick="fset('step',${k});go(16)">${fget('pass'+k)?'✓ ':''}${v}</button>`).join('')}</div>
- <div class="row"><button class="primary" onclick="go(16)">继续${stagesFilm[n]} →</button><button onclick="go(7)">换个心理热点</button></div></section>
- <div class="duo"><section class="card"><h2>今天做三件事</h2>${[[7,'找一个观众正在问的问题','看榜单变化与同题内容'],[16,tasksFilm[n][0],'推进当前作品'],[18,'核对账号和播放趋势',opRecords().length+' 条作品快照 · 两平台分别统计']].map(([id,t,d],j)=>`<div class="line"><span><small>0${j+1}　${esc(d)}</small><br>${esc(t)}</span><button onclick="go(${id})">进入 →</button></div>`).join('')}</section>
- <section class="card"><small>我的科普栏目</small><h2>${esc(a.brand||catSlogan)}</h2><p>${esc(a.experiment||'本周只验证一个问题，例如「先放实验结果，能否提高 5 秒留存？」')}</p><div class="row"><button onclick="go(20)">账号与角色</button><button onclick="go(9)">发布日历</button><button onclick="go(15)">半年路径</button></div></section></div></div>`
+ const started=hasFilmWork(i)||s.scFilm===i
+ const drafts=filmList()
+ const recent=drafts.filter(v=>!started||v!==i).slice(0,3)
+ const snapshots=opRecords().length
+ app.innerHTML=`<div class="todayDesk"><div class="title"><h1>今日创作</h1><small>${new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'})}　<button class="plain" onclick="go(6)">创作轴 →</button></small></div>
+ <section class="focusFilm"><div>
+ <small>${started?(isShort(i)?'抖音':'B 站')+'　/　第 '+(n+1)+' 步 · '+stagesFilm[n]:'猫有心事　/　试拍第一条 · 24 秒'}</small>
+ <h2>${started?esc(filmName(i)):'老板只发了「在吗」，我连工位都收拾好了'}</h2>
+ <p>${started?tasksFilm[n][1]:'黑猫回了句「在的」。白猫已经打包好了纸箱。先用这份分镜试拍，或从下方选一个新题。'}</p>
+ <div class="row"><button class="primary" onclick="${started?'go(16)':'startPilot(false)'}">${started?'继续'+stagesFilm[n]:'打开试拍稿'} →</button><button onclick="openTodayHot()">选一个新题</button></div>
+ </div><img class="todayCat" src="mascot-cat.webp" alt="一脸淡定的黑猫和头顶尖叫的白猫">
+ ${started?`<div class="daySteps" aria-label="制作步骤">${stagesFilm.map((v,k)=>`<button aria-pressed="${k===n}" onclick="fset('step',${k});go(16)">${fget('pass'+k)?'✓ ':''}${v}</button>`).join('')}</div>`:''}</section>
+ <div class="dayGrid"><section class="daySection"><div class="title"><h2>心理热点</h2><button class="plain" onclick="openTodayHot()">全部选题 →</button></div>
+ <div id="todayTopics" aria-live="polite"></div>
+ <small>优先分含近期榜位，内容分只评选题。点击查看原题和依据。</small></section>
+ <section class="daySection"><div class="title"><h2>创作记录</h2><button class="plain" onclick="go(9)">看排期 →</button></div>
+ ${recent.map(v=>`<button class="dayLink" onclick="filmSelect(${v})"><span><small>${isShort(v)?'抖音':'B 站'} · ${stagesFilm[s['scProd'+v+'_step']]||'选题'}</small>${esc(filmName(v))}</span>→</button>`).join('')}
+ <button class="dayLink" onclick="openTodayHot(-1,true)"><span>选题草稿</span><small>${pitchRecords().length} 份　→</small></button>
+ <button class="dayLink" onclick="showSample=false;go(18)"><span>账号数据</span><small>${snapshots?'已导入 '+snapshots+' 条快照':'待导入'}　→</small></button>
+ ${started?'<button class="dayLink" onclick="fset(\'step\',8);go(16)"><span>本片复盘</span><small>填写实际数据　→</small></button>':''}
+ ${!recent.length?`<div class="dayTip"><small>本周试一试</small><p>${esc(a.experiment||'先演出一个让人误会的场景，等观众做出判断，再补一条关键信息。')}</p></div>`:''}</section></div></div>`
+ if(!hotBusy&&Date.now()>=nextAuto)refreshHot()
+ todayHot()
 }
 const catSlogan=document.querySelector('#entry .dialogue').textContent
 const cast=[
@@ -268,10 +302,8 @@ function pilotLabel(wide){
 function startPilot(wide){
  const existing=pilotId(wide)
  if(existing!==undefined)return filmSelect(existing)
- const used=new Set(Object.keys(s).map(k=>Number(k.match(/^sc[a-zA-Z]+(\d+)(?:_|$)/)?.[1])))
- let i=12
- while(used.has(i))i++
- if(i>9999999)return alert('草稿编号已用完，请先导出备份。')
+ const i=nextFilmId()
+ if(i===null)return alert('草稿编号已用完，请先导出备份。')
  const key='scProd'+i+'_'
  const scenes=[
   [3,"老板只发了两个字。你觉得他要干吗？","老板的气泡弹出「在吗？」。停两秒，让观众猜下一句。"],

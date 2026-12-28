@@ -112,8 +112,8 @@ window.studioCloud=(()=>{
  g('guestEnter').onclick=()=>{
   studioMode='guest'
   s={ops:JSON.stringify({brand:'示例栏目 · 用一个小实验理解日常心理',experiment:'本周尝试把互动选择放在开头，观察 5 秒留存。'})}
-  w=0;showSample=true
-  root.innerHTML='<div class="row" style="justify-content:space-between;padding:12px 0"><b>游客体验 · 临时演示数据</b><button id="guestLeave">返回登录</button></div>'
+  w=0;showSample=false
+  root.innerHTML='<div class="row" style="justify-content:space-between;padding:12px 0"><b>游客模式 · 刷新后不保留记录</b><button id="guestLeave">返回登录</button></div>'
   q('guestLeave').onclick=()=>location.reload()
   document.querySelector('footer').hidden=true
   g('loginForm').reset()
