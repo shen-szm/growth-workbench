@@ -164,10 +164,10 @@ function todayHot(){
  if(!el)return
  const seen=new Set()
  todayRows=sortHot(topicCandidates(),'priority').filter(h=>{
-  if(seen.has(h.principle))return false
+  if(h.relevance<18||seen.has(h.principle))return false
   seen.add(h.principle);return true
  }).slice(0,3)
- el.innerHTML=todayRows.length?todayRows.map((h,j)=>topicLine(h,j,true)).join(''):`<p class="noHot">${hotBusy?'正在核对公开榜单…':'暂无匹配的公开标题。可到选题库手动导入。'}</p>`
+ el.innerHTML=todayRows.length?todayRows.map((h,j)=>topicLine(h,j,true)).join(''):`<p class="noHot">${hotBusy?'正在核对公开榜单…':'暂时没有明确相关的公开标题，可去选题库查看延伸线索或导入标题。'}</p>`
 }
 function openTodayHot(j,drafts=false){
  hotRows=todayRows[j]?[todayRows[j]]:[]
@@ -382,12 +382,17 @@ function costSum(){
  document.getElementById('costTotal').textContent=(sum('minutes')/60).toFixed(1)+' 小时　·　¥ '+sum('money').toFixed(2)
 }
 function draftPanel(){
- return `<details class="audit"><summary>起草口播 · 先预览再采用</summary><button onclick="opDraft(false)">生成结构提纲</button> ${syncEnabled?'<button onclick="opDraft(true)">本机模型起草</button>':'本机版配合 Ollama 可起草正文。'}<p>模型只使用本片标题、查证笔记和栏目定位。生成内容需逐句核实。</p><textarea rows="6" id="opDraftText" placeholder="草稿将在这里显示"></textarea><button onclick="applyDraft()">采用并替换口播</button></details>`
+ return `<details class="audit"><summary>起草口播 · 先预览再采用</summary><button onclick="opDraft(false)">${topicSnapshot()?.plan?'查看建单时的试拍稿':'生成结构提纲'}</button> ${syncEnabled?'<button onclick="opDraft(true)">本机模型起草</button>':'本机版配合 Ollama 可起草正文。'}<p>模型只使用本片标题、查证笔记和栏目定位。生成内容需逐句核实。</p><textarea rows="6" id="opDraftText" placeholder="草稿将在这里显示"></textarea><button onclick="applyDraft()">采用并替换口播</button></details>`
 }
 async function opDraft(ai){
  const box=document.getElementById('opDraftText'),i=filmId(),title=filmName(i)
  const prompt='为'+(isShort(i)?'抖音 40 秒':'B 站 3 分钟')+'写原创中文科普口播，每行一个镜头。先展示反常现象，再验证，再回答。不得编造来源，缺证据标待查证，避免心理诊断。栏目：'+(opsRead().brand||'科普')+'\n标题：'+title+'\n查证笔记：'+(s['scSource'+i]||'')
- if(!ai){box.value=title+'\n先看 [一个日常场景]，你猜接下来会怎样？\n只改变 [一个变量]，请看两次结果。\n根据 [待查证来源]，差异可能来自 [机制]。\n但在 [边界条件] 下，结果可能不同。\n回到开头，[一句话回答]。';return}
+ if(!ai){
+  const plan=topicSnapshot()?.plan
+  if(Array.isArray(plan)&&plan.length&&plan.every(r=>typeof r?.voice==='string')){
+   box.value=plan.map(r=>r.voice).join('\n');return
+  }
+  box.value=title+'\n先看 [一个日常场景]，你猜接下来会怎样？\n只改变 [一个变量]，请看两次结果。\n根据 [待查证来源]，差异可能来自 [机制]。\n但在 [边界条件] 下，结果可能不同。\n回到开头，[一句话回答]。';return}
  if(!syncEnabled||hasCredential(prompt))return
  box.placeholder='正在请求本机模型…'
  try{

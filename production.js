@@ -91,8 +91,16 @@ function scriptFilm(){
  const i=filmId()
  return String(s['scText'+i]??(i>=12?'':i<8&&s['scCustom'+i]?sheet(i):defaultScript(i)))
 }
-function parseShots(){
- const lines=scriptFilm().split(/\n/).map(v=>v.trim()).filter(Boolean)
+function topicSnapshot(){
+ try{
+  const d=JSON.parse(fget('topic','null'))
+  if(d&&[60,100].includes(d.max)&&Number.isInteger(d.total)&&d.total>=0&&d.total<=d.max&&feedTime(d.time))return d
+ }catch{}
+ return null
+}
+function parseShots(text=scriptFilm()){
+ const plan=topicSnapshot()?.plan
+ const lines=text.split(/\n/).map(v=>v.trim()).filter(Boolean)
  const rows=lines.map(l=>{
   const range=l.match(/^(\d+)\s*[-—–~至]\s*(\d+)\s*秒?\s*/)
   const time=l.match(/^(\d+)[:：](\d{2})\s*/)
@@ -101,8 +109,9 @@ function parseShots(){
  return rows.map((r,k)=>{
   const next=r.end??rows[k+1]?.start
   const dur=next!=null&&r.start!=null&&next>r.start?next-r.start:Math.max(2,Math.ceil(r.voice.length/4))
-  const sample=filmId()===0&&scriptFilm()===defaultScript(0)&&!customStory(0)
-  return {voice:r.voice,dur,visual:sample?wheelScenes[k]:'',method:sample?'程序动画':'实拍',audio:'',motion:'',asset:'',ok:false}
+  const sample=filmId()===0&&text===defaultScript(0)&&!customStory(0)
+  const cue=Array.isArray(plan)&&plan.find(c=>c?.voice===r.voice&&typeof c.visual==='string')
+  return {scriptIndex:k,voice:r.voice,dur,visual:cue?cue.visual:sample?wheelScenes[k]:'',method:cue||sample?'程序动画':'实拍',audio:'',motion:'',asset:'',ok:false}
  })
 }
 function filmShots(){
@@ -125,6 +134,36 @@ function splitFilm(){
  if(!rows.length||rows.some(r=>r.dur>3600))return alert('请填写分行脚本，每镜不超过 3600 秒。')
  if(filmShots().length&&!confirm('重新拆分会替换本期镜头、素材记录与完成状态，继续吗？'))return
  invalidateFilm();keepShots(rows);fset('basis',scriptFilm());fset('pass2',true);shotIndex=0;filmMove(3)
+}
+function syncScript(){
+ const rows=filmShots(),next=parseShots(),basis=parseShots(fget('basis'))
+ if(!rows.length||rows.length!==next.length||rows.length!==basis.length)return splitFilm()
+ if(next.some(r=>r.dur>3600))return alert('单镜超过一小时，请拆短后再同步。')
+ // 镜头可以独立排序。脚本行号随镜头移动，旧稿按唯一的原始口播恢复映射。
+ const matched=rows.map((r,j)=>{
+  if(Number.isInteger(r.scriptIndex))return r.scriptIndex
+  if(basis[j].voice===r.voice)return j
+  const index=basis.findIndex(v=>v.voice===r.voice)
+  return index>=0&&basis.findLastIndex(v=>v.voice===r.voice)===index?index:j
+ })
+ if(matched.some(j=>j<0||j>=basis.length)||new Set(matched).size!==rows.length){
+  alert('镜头已增删，无法逐行匹配。原记录已保留，请先核对镜头，或回脚本页重新拆分。');return
+ }
+ const changed=next.map((r,j)=>r.voice!==basis[j].voice||r.dur!==basis[j].dur)
+ const conflict=rows.some((r,k)=>{
+  const j=matched[k]
+  return changed[j]&&r.voice!==basis[j].voice&&r.voice!==next[j].voice
+ })
+ if(conflict&&!confirm('脚本和分镜都改过同一行。按原脚本行号更新对应镜头的口播？当前镜头顺序、画面和素材都会保留。'))return
+ rows.forEach((r,k)=>{
+  const j=matched[k]
+  r.scriptIndex=j
+  if(!changed[j])return
+  if(r.dur===basis[j].dur)r.dur=next[j].dur
+  r.voice=next[j].voice;r.ok=false
+ })
+ invalidateFilm();s[fk('basis')]=scriptFilm();s[fk('pass2')]=true
+ keepShots(rows);shotIndex=0;filmMove(3)
 }
 function changeShot(k,field,v){
  const rows=filmShots()
@@ -319,11 +358,9 @@ function pastResults(d,exclude){
  }).join('')+'</details>'
 }
 function filmTopic(){
- try{
-  const d=JSON.parse(fget('topic','null'))
-  if(!d||![60,100].includes(d.max)||!Number.isInteger(d.total)||d.total<0||d.total>d.max||!feedTime(d.time))return ''
-  return '<details class="audit"><summary>建单时'+(d.max===100?'优先分':'内容分')+' '+d.total+' / '+d.max+' · '+esc(d.by)+'</summary><p>'+esc(d.title)+'<br>'+esc(d.detail)+'</p><small>'+hotWhen(d.time)+' 的选题快照。标题修改和榜位变化不追溯修改这份记录。</small></details>'
- }catch{return ''}
+ const d=topicSnapshot()
+ if(!d)return ''
+ return '<details class="audit"><summary>建单时'+(d.max===100?'优先分':'内容分')+' '+d.total+' / '+d.max+' · '+esc(d.by)+'</summary><p>'+esc(d.title)+'<br>'+esc(d.detail)+'</p><small>'+hotWhen(d.time)+' 的选题快照。标题修改和榜位变化不追溯修改这份记录。</small></details>'
 }
 function compareFilm(i){
  return filmTopic()+(isShort(i)?forecastPanel(i,true)+originalFilm(i)+predictionAudit():'')
@@ -337,18 +374,21 @@ function originalFilm(i){
  if(!saved)d=filmTitleRating(original)
  if(!d)return '<p>原选题未评，暂无标题规则分。</p>'
  const rubric=saved&&Array.isArray(d.rubric)&&d.rubric.length===7&&d.rubric.every(x=>Number.isInteger(x)&&x>=0&&x<=5)?'<details><summary>旧版或复评量表　'+(d.rubric.reduce((a,x,j)=>a+x*scoreModes[0][j][1],0)*2/9).toFixed(1)+'/10</summary>'+d.rubric.map((x,j)=>scoreModes[0][j][0]+' '+x).join(' · ')+'</details>':''
- const actual=filmRates(i).map(pct)
- return '<h3>原选题与 72 小时实测</h3><p>'+esc(original)+(saved?' · 建单时标题规则分 ':' · 重新计算标题规则分 ')+d.score+' / 100'+(original!==filmName(i)?' · 已改题，仅保留原题作参考':'')+'</p>'+rubric+pastResults(d,i)+'<div class="metrics">'+dyLabels.map((v,j)=>'<span>'+v+' · '+d.labels[j]+'档<br><b>实测 '+actual[j]+'</b></span>').join('')+'</div><small>档位来自标题规则。互动率按互动数除以播放量计算，缺失或超出 0–100% 时显示 —。</small>'
+ return '<h3>原选题与标题规则</h3><p>'+esc(original)+(saved?' · 建单时标题规则分 ':' · 重新计算标题规则分 ')+d.score+' / 100'+(original!==filmName(i)?' · 已改题，仅保留原题作参考':'')+'</p>'+rubric+pastResults(d,i)
+}
+function measuredRates(i){
+ const rates=filmRates(i).map(pct)
+ return '<div class="audit"><b>72 小时实测</b><div class="metrics">'+dyLabels.map((v,j)=>'<span>'+v+(j>=2?'率':'')+'<br><b>'+rates[j]+'</b></span>').join('')+'</div><small>留存与完播取自填写值，互动率按对应次数除以播放量计算。缺少数据或超出 0–100% 显示 —。</small></div>'
 }
 function filmReview(i){
  const inputs=[1,0,2,3].map(k=>'<details '+(k===1?'open':'')+'><summary>'+filmTimes[k]+'</summary><div class="metrics">'+filmMetrics.map((a,m)=>{
   const key='scM'+i+'_'+k+'_'+m
-  return `<label>${a}<input type="number" min="0" ${m===2||m===8?'max="100"':''} step="${[1,2,8].includes(m)?'any':'1'}" value="${Number.isFinite(s[key])?s[key]:''}" onchange="this.reportValidity()" oninput="if(this.value==='')delete s.${key};else if(this.validity.valid)s.${key}=this.valueAsNumber;else delete s.${key};save();document.getElementById('compareFilm').innerHTML=compareFilm(${i})"></label>`
+  return `<label>${a}<input type="number" min="0" ${m===2||m===8?'max="100"':''} step="${[1,2,8].includes(m)?'any':'1'}" value="${Number.isFinite(s[key])?s[key]:''}" onchange="this.reportValidity()" oninput="if(this.value==='')delete s.${key};else if(this.validity.valid)s.${key}=this.valueAsNumber;else delete s.${key};save();document.getElementById('measuredRates').innerHTML=measuredRates(${i});document.getElementById('compareFilm').innerHTML=compareFilm(${i})"></label>`
  }).join('')+'</div></details>').join('')
  const account=i<12?'<button onclick="s.scPick='+i+';go(10)">打开留存分析 →</button>':'<p>本片数据不会自动计入账号体检。先选择相同观察时长，在「逐条填写」中从复盘带入并补充发布时间。</p><button onclick="network='+(isShort(i)?0:1)+';windowId=1;showSample=false;go(18)">去账号体检 →</button>'
- return '<div class="pair"><section><h3>本片实测</h3><small>填写发布后各时点的累计数据。百分数填 0–100，未知留空。</small>'+inputs+'</section>'+
+ return '<div class="pair"><section><h3>本片实测</h3><small>填写发布后各时点的累计数据。百分数填 0–100，未知留空。</small>'+inputs+'<div id="measuredRates">'+measuredRates(i)+'</div></section>'+
   '<section><h3>复盘笔记</h3>'+scField('Feedback'+i,'第几秒流失？评论反复提到什么？')+scField('Trial'+i,'下次只改什么？比较哪个指标？')+account+'</section></div>'+
-  (isShort(i)?'<details><summary>72 小时同档参考与实测</summary><section id="compareFilm">'+compareFilm(i)+'</section></details>':'<section id="compareFilm">'+compareFilm(i)+'</section>')
+  (isShort(i)?'<details><summary>72 小时同档对照与评分记录</summary><section id="compareFilm">'+compareFilm(i)+'</section></details>':'<section id="compareFilm">'+compareFilm(i)+'</section>')
 }
 function scriptAudit(){
  const rows=parseShots(),chars=v=>Array.from(v.replace(/[\s\p{P}]/gu,'')).length
@@ -503,7 +543,11 @@ function filmPage(i,n,rows){
   (isShort(i)?'<section id="filmRating" class="audit" aria-live="polite">'+filmTitleFeedback(s['scTitle'+i]??filmName(i))+'</section>':'')+
   '<div class="pair">'+shared('Angle','开场画面与验证方法')+filmField('viewer','给谁看？看完能回答什么问题？')+'</div>'+
   '<details><summary>选题依据、对标样本与案例练习</summary>'+shared('Ref','选题来源与评分记录 · 可补充参考片链接和时间码')+referencePanel()+filmField('sample','对标样本 · 账号、同窗播放量、发布时间与比较依据')+referenceShelf()+'<button onclick="go(5)">练习拆解热门案例 →</button></details>'
- case 1:return shared('Source','核查记录 · 主张、来源链接、证据和适用条件',i===0||i===8?mit:'',4)+filmField('limit','反例、待核查点和模拟范围')+((i===0||i===8)&&!s['scCustom'+i]?firstAssets():'')+'<button onclick="go(12)">打开学习资源 →</button>'
+ case 1:{
+  const key=topicSnapshot()?.study
+  const lead=studyFor(key)
+  return (lead?'<p class="why">核对原文的样本、任务和结论，确认哪些内容可以用在本片。 <a href="'+lead.url+'" target="_blank" rel="noopener noreferrer">'+lead.name+' ↗</a></p>':'')+shared('Source','核查记录 · 主张、来源链接、证据和适用条件',i===0||i===8?mit:'',4)+filmField('limit','反例、待核查点和模拟范围')+((i===0||i===8)&&!s['scCustom'+i]?firstAssets():'')+'<button onclick="go(12)">打开学习资源 →</button>'
+ }
  case 2:return shared('Text','完整口播 · 每行一镜，未标时长的按每秒约 4 字估算',scriptFilm(),8)+
   '<section id="scriptAudit" class="audit">'+scriptAudit()+'</section>'+draftPanel()+
   (i<8?'<details><summary>查看创作轴 40 秒节奏稿</summary><p style="white-space:pre-line">'+esc(sheet(i))+'</p><button onclick="if(confirm(\'使用创作轴节奏稿替换口播？\')){s.scText'+i+'=sheet('+i+');invalidateFilm();delete s[fk(\'pass2\')];save();production()}">采用节奏稿</button></details>':'')+
@@ -519,15 +563,16 @@ function filmPage(i,n,rows){
 function filmOriginal(){s.scPick=filmId();go(8)}
 function filmFinish(){
  const n=filmStage()
- if(n===2&&!filmShots().length&&!fget('pass2')){splitFilm();return}
+ if(n===2&&(!filmShots().length||scriptFilm()!==fget('basis'))){syncScript();return}
  fset('pass'+n,!fget('pass'+n))
  if(fget('pass'+n)&&n<8)filmMove(n+1)
  else production()
 }
 function filmActions(n,rows){
- const passed=fget('pass'+n)
+ const update=n===2&&rows.length&&scriptFilm()!==fget('basis')
+ const passed=!update&&fget('pass'+n)
  return `${n?'<button onclick="filmMove('+(n-1)+')">← 上一步</button>':''}
- <button class="${passed?'':'primary'}" onclick="filmFinish()">${passed?'撤销本步完成':n===8?'完成复盘':n===2&&!rows.length?'按行拆成镜头 →':'完成并进入'+stagesFilm[n+1]+' →'}</button>
+ <button class="${passed?'':'primary'}" onclick="filmFinish()">${update?'同步口播并进入分镜 →':passed?'撤销本步完成':n===8?'完成复盘':n===2&&!rows.length?'按行拆成镜头 →':'完成并进入'+stagesFilm[n+1]+' →'}</button>
  ${passed&&n<8?'<button class="primary" onclick="filmMove('+(n+1)+')">进入'+stagesFilm[n+1]+' →</button>':''}`
 }
 function updateFilmProgress(){
@@ -556,7 +601,7 @@ function production(){
   if(isShort(i))document.getElementById('filmRating').innerHTML=filmTitleFeedback(e.target.value)
  })
  if(n===2)app.querySelector('.filmBody').addEventListener('input',e=>{
-  if(e.target.id==='opDraftText'||e.target.closest('#scriptOpinion'))return
+  if(e.target!==app.querySelector('.filmBody textarea'))return
   document.querySelector('#scriptAudit').innerHTML=scriptAudit()
   invalidateFilm();delete s[fk('pass2')];save();updateFilmProgress()
  })
@@ -569,6 +614,7 @@ function production(){
  }
 }
 function filmExport(){
+ if(filmShots().length&&scriptFilm()!==fget('basis')&&!confirm('口播已改，分镜还未同步。确定导出包含两个版本的制片单吗？'))return
  const i=filmId(),out=['# '+filmName(i),(isShort(i)?'抖音 9:16':'B 站 16:9')+' · '+(i<12?formatDay(i):'独立草稿'),stagesFilm.map((v,j)=>(fget('pass'+j)?'[x] ':'[ ] ')+v).join(' → ')]
  const field=(name,v)=>out.push('## '+name+'\n'+(v||'待补充'))
  if(readForecast(i))field('发布前同档参考与基准',JSON.stringify(readForecast(i),null,2))

@@ -36,7 +36,7 @@ function storyPanel(){
  #story .render{background:#205947;color:white}
  @media(max-width:820px){#story .deck{grid-template-columns:minmax(0,1fr)}}
  </style><div id="story">
- ${scriptFilm()!==fget('basis')?'<p class="why">脚本已更新。此处保留上次分镜，可手动同步或重新拆分。</p>':''}
+ ${scriptFilm()!==fget('basis')?'<p class="why">脚本已更新，当前展示的是上次分镜。<button onclick="syncScript()">同步口播到分镜</button></p>':''}
  <div class="row"><b>故事板 · ${rows.length} 镜</b><small>拖动镜头排序，点击缩略图编辑</small></div>
  <div class="rail">${rows.map((v,i)=>`<button draggable="true" aria-pressed="${k===i}"><canvas width="${short?108:192}" height="${short?192:108}"></canvas><span>${i+1} · ${v.dur}s　${esc(v.visual||v.voice)}</span></button>`).join('')}</div>
  <div class="deck"><div>
@@ -202,10 +202,12 @@ function mountStory(){
   }catch(e){end();notice.textContent='预览或录制失败。'+e.message}
  }
  play.onclick=()=>playing?end():start(false)
- render.onclick=()=>exporting?end():start(true)
+ const exportReady=()=>scriptFilm()===fget('basis')||confirm('脚本有更新。继续导出当前分镜里的旧口播？取消后可先同步口播。')
+ render.onclick=()=>exporting?end():exportReady()&&start(true)
  slider.oninput=()=>{end();seek(+slider.value)}
  $('#bHome').onclick=()=>{end();seek(0)}
  $('#bSrt').onclick=()=>{
+  if(!exportReady())return
   const stamp=t=>{const n=Math.round(t*1000);return [Math.floor(n/3600000),Math.floor(n/60000)%60,Math.floor(n/1000)%60].map(v=>String(v).padStart(2,'0')).join(':')+','+String(n%1000).padStart(3,'0')}
   const blocks=[]
   captions.forEach((list,i)=>list.forEach((sub,j)=>{

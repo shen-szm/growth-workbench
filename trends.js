@@ -3,7 +3,9 @@ const feeds={douyin:'抖音',bili:'B 站',weibo:'微博',zhihu:'知乎',local:'�
 const lenses=[
  ['职场博弈',/领导(?!人|力)|老板(?!娘)|上司|权威(?!发布)/,'权威偏误','同一个建议，领导说就更好吗？','同一份提案，一页署名主管，一页署名实习生。你更愿意采纳哪份？','隐去职级先打分，再对比知道身份后的选择。','要区分可靠的专业经验和单纯的职级标签。'],
  ['数字生活',/偷拿.*买|游戏充值|未成年.*退款|打赏主播/,'心理账户','手机付款和掏现金，花钱感觉一样吗？','同一笔零花钱，用余额支付和拿出纸币，你选哪个？','用虚拟预算做两轮选择，保持商品与价格一致。','不要用未经核实的个案解释未成年人动机。'],
- ['消费决策',/差评|店铺评分/,'负面偏向','一条差评，能抵多少条好评？','同一组评价，调换一条差评的位置，再让两组人选店。','分开记录评价顺序和内容严重程度，比较选择。','食品安全等高风险信息可能理应获得更高权重。'],
+ ['消费决策',/差评|店铺评分/,'负面偏向','看到一条差评，你还会下单吗？','同一家虚构店铺，黑猫盯着好评，白猫只记得那句「送得太慢」。','固定价格和评论位置，把一条中性评价换成具体差评，分别记录两组的下单意愿。','食品安全等高风险信息可能理应获得更高权重。'],
+ ['情绪日常',/年终总结|年度总结|年终回顾|年度回顾|年度盘点|总结这一年|回望这一年|年末复盘|回顾这一年/,'回忆与体验','这一年过得怎样，最后几天说了算吗？','黑猫说这一年太糟了，白猫翻开相册，发现它只讲了上周的事。','先凭印象打分，再按月份看记录，比较两次评价和你想起的细节。','一年里有很多段经历。一次回顾的变化不能说明结尾总是更重要。'],
+ ['数字生活',/盲打|键盘布局|肌肉记忆|打字不用看|九键打字/,'操作与回忆','你闭眼都能打字，画得出键盘吗？','黑猫两秒打完名字，白猫给它一张空白键盘图，它却找不到第一个字母。','用自己常用的键盘，先在空白图上标字母，再正常打同一组字母，比对位置。','打字练习量、输入法和键盘布局都会改变难度，手机九键和电脑键盘也有差别。'],
  ['学习成长',/考研|高考|考公|考试|考试成绩|上岸|笔试|考场|四六级|考生|复习|读研|升学/,'社会比较','考完试，你为什么忍不住对答案？','刚出考场，群里已经在对答案。你点开还是静音？','把想知道的信息分成能改变下一步和不能改变的两列。','也可能只是在估分，先问对方对答案的目的。'],
  ['学习成长',/学霸|高校|本科|学历|博士|留学|研究生|毕业|大学生|名校|(?<!\d)(?:985|211)(?!\d)/,'幸存者偏差','只看上岸经验，漏掉了谁？','同一套备考方法，成功和失败的人谁更愿意分享？','寻找同样做过却没成功的样本，再比较基数。','先核实样本选取方式，不能由个案推断总体。'],
  ['职场博弈',/加班|下班|职场|同事|打工人|内卷|调休|周休|双休/,'多元无知','大家都想下班，为什么没人先走？','六点钟，工位上的人都在等第一个收包的人。','匿名问大家想几点走，再问他们猜别人想几点走。','先排除明确考勤要求和未完成的工作。'],
@@ -15,18 +17,18 @@ const lenses=[
  ['消费决策',/抢购|限量|售罄|秒杀|抢票|排队|疯抢|断货/,'稀缺启发式','只剩一件，你为什么突然想买？','购物车里一件放了三天的衣服突然显示库存告急。','取消倒计时，比较自己愿意出的价格。','真实库存紧张时等待也有成本。'],
  ['社交关系',/不回消息|没回消息|在吗[？?]|已读|秒回|信息不回|消息不回|回复慢|不理我|冷处理/,'解释偏差','对方没回消息，你脑补到了哪一步？','同样一条「晚点说」，黑猫先说没事，白猫已经把聊天记录翻完了。','让两组人先看不同的对话背景，再分别写下对那条消息的理解。','回复速度也取决于手头的事，不能据此判断关系好坏。'],
  ['情绪日常',/精神内耗|内耗|反复想|反刍|想太多|后悔|焦虑|过度思考|睡前胡思乱想/,'反刍思维','事情已经过去了，脑子怎么还在加班？','聚会结束，黑猫关了灯，白猫又把刚才那句话回放了五遍。','写下反复出现的一句话，区分新增的信息和重复的猜测。','一次回想不能用来诊断焦虑，解决问题也需要复盘。'],
- ['社交关系',/讨好|不敢拒绝|不好意思拒绝|边界感|讨人喜欢/,'人际预期','拒绝一次帮忙，对方真会讨厌你吗？','朋友临时求助，黑猫已经答应，白猫指着排满的日历。','分别写下拒绝者预测的反应和求助者的实际感受，再对照。','不同关系和权力差距会改变拒绝的代价。'],
+ ['社交关系',/讨好|不敢拒绝|不好意思拒绝|边界感|讨人喜欢/,'人际预期','拒绝一次邀约，对方真会讨厌你吗？','朋友约饭，黑猫答应得飞快，白猫指着排满的日历。','分别写下拒绝者预测的反应和邀请者的实际感受，再对照。','不同关系和权力差距会改变拒绝的代价。'],
  ['社交关系',/真心打动|被感动|被善待|举手之劳|陌生人的善意|暖心瞬间|善意的举动/,'善意低估','你随口说的谢谢，对方有多开心？','黑猫犹豫要不要发一句谢谢，白猫却把收到的那句话读了三遍。','先让表达者预测对方的感受，再征求同意记录接收者的回答。','亲近程度和当时的心情都可能影响回答。'],
  ['社交关系',/婚恋|恋爱|相亲|彩礼|伴侣|情侣|分手|离婚|前任|退婚|爱情/,'确认偏误','恋爱里，你在找答案还是找证据？','同样一句晚点回，先看甜蜜记录和争吵记录会怎么理解？','写一个相反解释，再找能区分两种解释的信息。','用虚构场景，不推断当事人的动机。'],
  ['社交关系',/朋友圈|(?<![小男女])朋友|同学|熟人|社交|聚会|尴尬|社恐|群聊|人际/,'聚光灯效应','聚会说错话，别人还记得吗？','聚会结束后你还在回想刚才说错的一个词。','先预测几个人记得，再征得同意匿名询问。','明显冒犯和无关紧要的口误要分开。'],
  ['社交关系',/催孩子|辅导作业|亲子|育儿|家庭教育/,'心理抗拒','越催越慢，是哪一步出了问题？','同一项家务，试试命令句和两个可选时段。','保持任务不变，比较两种说法下的反馈。','难度、疲劳和时间安排都可能影响结果。'],
  ['数字生活',/人工智能|大模型|(?<![a-zA-Z])[Aa][Ii](?![a-zA-Z])|ChatGPT|Gemini|Anthropic|智能助手|算法推荐/,'自动化偏误','答案写着 AI 给的，你会改选吗？','同一道逻辑题，先独立作答，再看带来源标签的提示。','记录自己改答案的依据，再核对推理步骤。','要区分工具真实准确率和标签影响。'],
  ['数字生活',/刷手机|刷视频|短视频|刷屏|熬夜|拖延|停不下来|游戏成瘾/,'即时偏好','只刷五分钟，为什么总会超时？','今晚再看一条和明早多睡一会儿，你怎么选？','关闭自动播放，记录两次实际停止时间。','工作消息、睡眠习惯也会影响使用时长。'],
- ['认知偏差',/造谣|辟谣|谣言|假消息|摆拍|反转|误传|真假|传言|不实/,'虚假真相效应','听过三遍的说法，为什么更像真的？','用虚构的冷知识卡片区分熟悉和可信。','把三个转发链接追到首发，数一数独立来源。','重复不等于虚假，判断仍要看证据。'],
+ ['认知偏差',/造谣|辟谣|谣言|假消息|摆拍|反转|误传|真假|传言|不实/,'虚假真相效应','听过三遍的说法，为什么更像真的？','同一句话，黑猫先在群聊里见过，又在两张卡片上读到。白猫问，有几个消息源？','虚构三条转发，连线追到同一首发，标注情境演示，数一数独立来源。','重复不等于虚假，判断仍要看证据。'],
  ['认知偏差',/口碑|差评|好评|评分|争议|热议|跟风|投票|爆火/,'社会认同','先看评论再打分，你会改主意吗？','两组人看同一段短片，一组先看到高分评论。','先独立打分，再比较看完评论后的变化。','评论可能提供了先前不知道的事实。'],
  ['认知偏差',/夺冠|逆转|比赛|决赛|输球|失利|淘汰赛|绝杀/,'后见之明偏差','比赛结束后，怎么人人都猜对了？','赛前把预测写在纸上，赛后先回忆再拆封。','记录当时的概率判断，与事后回忆对照。','区分真正留下的赛前预测和赛后印象。'],
  ['消费决策',/选项太多|选择困难|太难选|选择太多|怎么选|纠结|挑花眼/,'选择过载','你翻了半小时菜单，最后为什么又点了老样子？','同一家店，黑猫看六道菜，白猫翻了六页。','在偏好相近的两组人之间比较点餐用时、弃选率和满意度。','选择多少并不必然导致后悔，预算和偏好也会影响结果。'],
- ['社交关系',/比较心理|跟别人比|攀比|羡慕|同龄人的|朋友圈里|晒成绩/,'社会比较','刷完朋友圈，怎么好像只有我在原地？','黑猫的相册里有几十张废片，白猫只看到了发出来的那一张。','比较看精选照片与看完整相册后对同一个人近况的判断。','发布频率和照片选择都不能代表真实生活。'],
+ ['社交关系',/比较心理|跟别人比|攀比|羡慕|同龄人的|朋友圈里|晒成绩/,'社会比较','刷完朋友圈，怎么好像只有我在原地？','黑猫的相册里有几十张废片，白猫只看到了发出来的那一张。','对照同一次旅行的精选照片与完整相册，比较对旅途的判断。','发布频率和照片选择都不能代表真实生活。'],
  ['消费决策',/穿搭|衣橱|新衣|买衣服|选购衣服|选衣服|穿什么/,'选择过载','衣服越多，反而越难选吗？','早上出门前，从三套或十五套衣服里挑一套。','同时记录选择用时和满意度。','选项是否相似、偏好是否明确也会改变结果。']
 ]
 // 同一场景换一个可验证的问题，保留原始来源与独立评分。
@@ -34,6 +36,8 @@ const alternate=[
  ['从众效应','同事都说好，你还会反对吗？','先独立表决，再公布多数意见。','比较匿名投票和公开举手的选择。','多数意见也可能带来了新信息。'],
  ['即时偏好','充值时，为什么明天的预算不重要了？','今天拿道具和下周省钱，你选哪个？','同样选择延后一天再做。','限时奖励会改变实际价值。'],
  ['首因效应','一条差评放第一还是最后？','两份评论只调换顺序。','随机分组看相同评论，记录选店比例。','读完的比例可能不同。'],
+ ['选择性呈现','如果只看年终九宫格，这一年会漏掉什么？','相册里有三百张照片，黑猫只挑了九张。','比较完整时间线和精选图带给观众的印象。','选片标准会改变结果，也不能凭照片判断生活质量。'],
+ ['熟练与迁移','键盘只换两个键，你还能打多快？','白猫把两个字母位置互换，黑猫照旧伸爪。','同一串字母用两个布局分别输入，记录时间和错误次数。','切换顺序和练习次数会影响结果。'],
  ['元认知监测','考前读得很熟，为什么合上书就忘？','先猜自己能答几道，再合书答题。','比较预估分与闭卷得分。','题型和难度也会影响成绩。'],
  ['光环效应','同一份简历，换所学校会怎样？','两版简历只改学校，隐去真实姓名。','盲评作品后再展示学校并重新打分。','专业训练可能有可验证的差异。'],
  ['沉没成本','已经加班两小时，还要继续吗？','任务只剩一半，今晚做还是明早做？','只改变过去投入，保持剩余工作量相同。','截止时间会改变继续工作的收益。'],
@@ -74,7 +78,7 @@ function relatedPitch(h){
 let choices=[]
 function compareAngles(h){
  const ref=h.refs[0]
- const bases=lenses.filter((l,i)=>l[1].test(ref.title)||l===h.lens||angles[i]===h.lens)
+ const bases=lenses.filter((l,i)=>lensMatch(l,ref.title).match||l===h.lens||angles[i]===h.lens)
  choices=[h]
  for(const base of bases){
   for(const l of [base,angles[lenses.indexOf(base)]]){
@@ -83,7 +87,7 @@ function compareAngles(h){
   }
  }
  for(const v of pitchRecords()){
-  if(v.ref.title===ref.title&&v.ref.k===ref.k&&!choices.some(c=>c.id===v.id))choices.push({...assess(v.lens,ref),refs:h.refs})
+  if(hotKey(v.ref.title)===hotKey(ref.title)&&(v.ref.k==='local')===(ref.k==='local')&&(!v.id.endsWith(':'+v.ref.k)||v.ref.k===ref.k)&&!choices.some(c=>c.id===v.id))choices.push({...assess(v.lens,ref),refs:h.refs})
  }
  return '<div class="ideas">'+choices.map((v,j)=>'<button aria-pressed="'+(!j)+'" onclick="useAngle('+j+')"><strong>'+(v.lens[7]?'AI · ':'')+esc(v.principle)+'</strong>　'+esc(v.title)+'<small>'+esc(v.action)+'</small></button>').join('')+'</div>'
 }
@@ -93,6 +97,7 @@ function useAngle(j){
  const found=hotRows.find(v=>v.id===h.id)
  if(!found){h.manual=true;hotRows.push(h)}
  const chosen=found||h
+ chosen.format=hotRows[hotPick].format
  keepPitch(chosen);sortHot();hotChoose(hotRows.indexOf(chosen))
 }
 function ideaPrompt(h){
@@ -155,16 +160,16 @@ let nextAuto=0
 function hotKey(t){return t.normalize('NFKC').trim().replace(/\s+/g,' ').replace(/^#(.+)#$/,'$1').toLowerCase()}
 function feedTime(t){return Number.isFinite(t)&&t>0&&t<=Date.now()}
 function freshRank(r,now=Date.now()){
- return r.provider==='solarhell'&&['douyin','weibo'].includes(r.k)&&feedTime(r.time)&&now-r.time<rankLife&&Number.isInteger(r.rank)&&r.rank>0&&r.rank<=20
+ return !r.historical&&r.provider==='solarhell'&&['douyin','weibo'].includes(r.k)&&feedTime(r.time)&&now-r.time<rankLife&&Number.isInteger(r.rank)&&r.rank>0&&r.rank<=20
 }
 function cleanFeed(a,k,provider){
  if(!Array.isArray(a))return []
- const seen=new Set(),ranks=new Set()
- return a.slice(0,100).flatMap((v,j)=>{
+ const chosen=new Map(),ranks=new Set()
+ a.slice(0,100).forEach((v,j)=>{
   const title=typeof v?.title==='string'?v.title.trim():''
-  if(!title||title.length>160||/[\uD800-\uDFFF]/u.test(title)||hasCredential(title)||seen.has(hotKey(title)))return []
+  if(!title||title.length>160||/[\uD800-\uDFFF]/u.test(title)||hasCredential(title))return
   const ranked=provider==='solarhell'&&(k==='douyin'||k==='weibo')
-  const rank=ranked&&Number.isInteger(v.rank)&&v.rank>=1&&v.rank<=20&&!ranks.has(v.rank)?v.rank:null
+  const rank=ranked&&Number.isInteger(v.rank)&&v.rank>=1&&v.rank<=20?v.rank:null
   const heat=ranked&&Number.isSafeInteger(v.hot)&&v.hot>=0?v.hot:null
   const order=provider==='archive'?(Number.isInteger(v.order)&&v.order>0&&v.order<=100?v.order:j+1):null
   let link=''
@@ -177,8 +182,14 @@ function cleanFeed(a,k,provider){
     if((k==='weibo'&&u.hostname==='s.weibo.com'&&path==='/weibo'||k==='zhihu'&&u.hostname==='www.zhihu.com'&&path==='/search')&&u.searchParams.get('q'))link=u.origin+path+'?q='+encodeURIComponent(u.searchParams.get('q'))
    }
   }catch{}
-  seen.add(hotKey(title));if(rank)ranks.add(rank)
-  return [{title,link,rank,hot:heat,order}]
+  const key=hotKey(title),prior=chosen.get(key)
+  const weight=(rank?4:0)+(heat!==null?2:0)+(link?1:0)
+  if(!prior||weight>prior.weight||weight===prior.weight&&rank<prior.rank)chosen.set(key,{title,link,rank,hot:heat,order,weight})
+ })
+ return [...chosen.values()].map(({weight,...item})=>{
+  if(ranks.has(item.rank))item.rank=null
+  if(item.rank)ranks.add(item.rank)
+  return item
  })
 }
 function loadPrivateTrends(){
@@ -250,7 +261,9 @@ async function refreshHot(){
      }catch{}
     }
    }
-   if(old&&Date.now()-old.time<86400000&&(!result||old.provider==='solarhell'&&Date.now()-old.time<rankLife&&(result.provider!=='solarhell'||old.time>result.time)||old.provider===result.provider&&old.time>result.time)){
+   // 读取时间不能替代来源时间。不同镜像都没有有效名次时，保留来源时间较新的版本。
+   const quality=f=>!f?0:f.provider==='60s'?1:f.items.some(item=>freshRank({...item,k,provider:f.provider,time:f.time}))?3:2
+   if(old&&Date.now()-old.time<86400000&&(quality(old)>quality(result)||quality(old)===quality(result)&&old.time>result.time)){
     feedData[k]={...old,cached:true};hotErrors.push(k)
    }else if(result)feedData[k]=result
    else{delete feedData[k];hotErrors.push(k)}
@@ -299,21 +312,32 @@ function pipelineScore(t,p){
 const tuned=new Map()
 let hotDraft=''
 function lensMatch(lens,title){
- const direct=/社恐|尴尬|已读|不回消息|没回消息|秒回|不理我|消息不回|内耗|焦虑|反刍|反复想|想太多|后悔|讨好|拒绝|边界感|感动|真心打动|善意|熬夜|拖延|停不下来|沉没成本|纠结|内卷|跟风|社交|恋爱|分手|攀比|羡慕|选择困难|加班|催孩子|在吗/
- const loose=/^(夺冠|逆转|比赛|决赛|输球|失利|淘汰赛|绝杀|热议|爆火|争议|评分|票房|投票|反转|朋友|同学|高校|毕业|本科|博士|大学生|研究生|老板|领导|上司|收入|好评|AI|人工智能|大模型|ChatGPT|Gemini|Anthropic)$/i
+ const subject=title.replace(/【[^】]*(?:挑战赛|创作大赛|活动投稿|百万挑战)[^】]*】/g,'')
+ const direct=/社恐|尴尬|已读|不回消息|没回消息|秒回|不理我|消息不回|内耗|焦虑|反刍|反复想|想太多|后悔|讨好|拒绝|边界感|感动|真心打动|善意|熬夜|拖延|停不下来|沉没成本|纠结|内卷|跟风|社交|恋爱|分手|攀比|羡慕|选择困难|加班|催孩子|在吗|肌肉记忆/
+ const loose=/^(夺冠|逆转|比赛|决赛|输球|失利|淘汰赛|绝杀|热议|爆火|争议|评分|票房|投票|反转|朋友|同学|高校|毕业|本科|博士|大学生|研究生|老板|领导|上司|收入|好评|新衣|刷屏|上岸|会员|短视频|AI|人工智能|大模型|ChatGPT|Gemini|Anthropic)$/i
  let relevance=0,match=''
- for(const word of title.match(new RegExp(lens[1].source,'g'))||[]){
-  const score=direct.test(word)?30:loose.test(word)?6:18
+ for(const word of subject.match(new RegExp(lens[1].source,'g'))||[]){
+  if(word==='停不下来'&&!/刷|手机|视频|熬夜|拖延|上网|游戏/.test(subject))continue
+  if(word==='考试'&&/(?:才是|就是|堪比|像场|简直是|真正的|好比).{0,8}考试/.test(subject)&&!/试卷|考场|考生|成绩|查分|听力题/.test(subject))continue
+  if(word==='博士'&&/原神|游戏|配音|剧情|漫画|台词|反派/.test(subject))continue
+  const decision=/信任|判断|依赖|答案|建议|出错|误导|对错|听谁|采纳|相信|更准/.test(subject)
+  const score=direct.test(word)?30:/^(AI|人工智能|大模型|ChatGPT|Gemini)$/i.test(word)&&decision?18:loose.test(word)?6:18
   if(score>relevance){match=word;relevance=score}
  }
  return {match,relevance}
 }
+function pitchKey(lens,r){
+ return JSON.stringify([lens[0],lens[2],r.k==='local'?'local':'public',hotKey(r.title),lens[3],lens[7]||'base'])
+}
 function assess(lens,source,edited){
  const hit=lensMatch(lens,source.title)
- const [group,,principle,template,scene,action,limit]=lens
- const id=JSON.stringify([group,principle,source.k,hotKey(source.title),template,lens[7]||'base'])
+ const [group,,principle,template,example,action,limit]=lens
+ const shared=pitchKey(lens,source),specific=shared+':'+source.k
+ const id=tuned.has(specific)?specific:shared
  const old=tuned.get(id)
- const title=edited||old?.title||template
+ const annualMeal=principle==='回忆与体验'&&/烟火味|美食|一顿饭|一道菜|一口饭/.test(source.title)
+ const scene=annualMeal?'一碗热面占满画面，白猫翻出其他月份的照片，黑猫开始犹豫。':example
+ const title=edited||old?.title||(annualMeal?'想起这一年，你先想起哪顿饭？':template)
  const reviewed=old?.reviewed===true&&old.title===title
  const self=/你|大家|我们|人人|上班|考完|聚会|衣服|通勤|谈薪/.test(title)
  const flip=/越|反而|却|怎么|为什么|只剩|还记得|漏掉|同样|还是/.test(title)
@@ -328,7 +352,7 @@ function pitchRecords(){
  try{
   const items=JSON.parse(s.scPitches||'[]')
   if(!Array.isArray(items))return []
-  return items.slice(0,100).flatMap(v=>{
+  const records=items.slice(0,100).flatMap(v=>{
    const k=v?.ref?.k
    if(!Object.hasOwn(feeds,k)||!lenses.some(l=>l[0]===v.group)||typeof v.title!=='string'||!v.title.trim()||hasCredential(v.title)||!Array.isArray(v.values)||v.values.length!==7||!v.values.every(x=>Number.isInteger(x)&&x>=0&&x<=5))return []
    const provider=k==='local'?'local':['archive','solarhell','60s'].includes(v.ref.provider)?v.ref.provider:v.ref.archive?'archive':'legacy'
@@ -339,15 +363,22 @@ function pitchRecords(){
    const lens=v.idea&&validIdea(v.idea)?ideaLens(v.group,v.idea):options.find(l=>l[3]===v.template||v.title.endsWith(l[3]))||options.find(l=>l[1].test(ref.title))||options[0]
    if(!lens)return []
    const source={...ref,k,provider,time:feedTime(v.ref.time)?v.ref.time:null}
-   const id=JSON.stringify([lens[0],lens[2],k,hotKey(ref.title),lens[3],lens[7]||'base'])
+   const id=pitchKey(lens,source)
    return [{id,lens,template:lens[3],idea:lens[7]?{principle:lens[2],title:lens[3],scene:lens[4],action:lens[5],limit:lens[6]}:undefined,ref:source,title:v.title,principle:lens[2],group:v.group,values:v.values,manual:!!v.manual,reviewed:v.reviewed===true,legacyReview:v.reviewed===undefined||!!v.legacyReview}]
   })
+  // 旧版允许同一原题在不同平台分别改写。只有已存在多个版本时才保留平台分支。
+  const keys=new Map()
+  for(const v of records)keys.set(v.id,(keys.get(v.id)||0)+1)
+  for(const v of records)if(keys.get(v.id)>1)v.id+=':'+v.ref.k
+  return records
  }catch{return []}
 }
 function keepPitch(h){
  const {title,values,principle,group,manual,reviewed,legacyReview}=h
  const idea=h.lens[7]?{principle,title:h.lens[3],scene:h.scene,action:h.action,limit:h.limit}:undefined
- const records=pitchRecords().filter(v=>v.id!==h.id)
+ const records=pitchRecords()
+ const previous=records.findIndex(v=>v.id===h.id)
+ if(previous!==-1)records.splice(previous,1)
  s.scPitches=JSON.stringify([{title,values,principle,group,manual,reviewed,legacyReview,idea,template:h.lens[3],ref:h.refs[0]},...records.map(({id,lens,...rest})=>rest)].slice(0,100))
  tuned.set(h.id,{title,values,manual,reviewed,legacyReview})
  const counter=document.querySelector('#draftCount')
@@ -381,44 +412,51 @@ function hotSources(){
 function topicCandidates(source='',group='',query='',drafts=false){
  const saved=pitchRecords()
  tuned.clear()
- for(const v of saved)tuned.set(v.id,v)
+ for(const v of saved)if(!tuned.has(v.id))tuned.set(v.id,v)
  const groups=hotSources(),rows=[]
  if(drafts){
   for(const v of saved){
    if(source&&source!==v.ref.k||group&&group!==v.group)continue
    const related=groups.get(hotKey(v.ref.title))||[]
-   const r=related.find(r=>r.k===v.ref.k&&r.time>=v.ref.time)||v.ref
+   const latest=related.find(r=>r.k===v.ref.k&&r.time>=v.ref.time)
+   const newer=feedData[v.ref.k]
+   const historical=newer&&newer.time>v.ref.time&&newer.provider===v.ref.provider?'新榜未见':'原榜待核'
+   const r=latest||(v.ref.rank?{...v.ref,historical}:v.ref)
    rows.push({...assess(v.lens,r),refs:[r,...related.filter(x=>x.k!==r.k)]})
   }
  }else for(const refs of groups.values()){
   const r=source?refs.find(v=>v.k===source):refs[0]
   if(!r||/伤亡|遇难|性侵|杀人|自杀|自残|去世|猝死|遇害|强奸|坠亡|地震|失踪|霸凌|伤人|命案|身亡/.test(r.title))continue
-  const lens=lenses.filter(v=>(!group||v[0]===group)&&v[1].test(r.title)).sort((a,b)=>lensMatch(b,r.title).relevance-lensMatch(a,r.title).relevance)[0]
+  const lens=lenses.filter(v=>(!group||v[0]===group)&&v[1].test(r.title)&&lensMatch(v,r.title).match).sort((a,b)=>lensMatch(b,r.title).relevance-lensMatch(a,r.title).relevance)[0]
   if(!lens)continue
   rows.push({...assess(lens,r),refs:[r,...refs.filter(x=>x!==r)]})
  }
  return rows.filter(h=>!query||[h.title,h.refs[0].title,h.principle,h.group].some(v=>hotKey(v).includes(hotKey(query))))
 }
 function buildHot(){
- const id=hotRows[hotPick]?.id
+ const chosen=hotRows[hotPick],id=chosen?.id
  hotRows=topicCandidates(hotSource,hotGroup,hotSearch,savedOnly)
+ if(chosen?.manual&&!savedOnly&&!hotRows.some(h=>h.id===id)&&(!hotGroup||hotGroup===chosen.group)){
+  const current=hotRows.find(h=>hotKey(h.refs[0].title)===hotKey(chosen.refs[0].title)&&(h.refs[0].k==='local')===(chosen.refs[0].k==='local'))
+  if(current)hotRows.push({...assess(chosen.lens,current.refs[0]),refs:current.refs,format:chosen.format})
+ }
  sortHot()
  hotPick=Math.max(0,hotRows.findIndex(h=>h.id===id))
 }
 function sortHot(rows=hotRows,order=hotOrder){
  const now=Date.now()
  for(const h of rows)h.grade=topicGrade(h,now)
- return rows.sort((a,b)=>(order==='content'?b.grade.content-a.grade.content:order==='recent'?(b.refs[0].time||0)-(a.refs[0].time||0):order==='rank'?(a.grade.valid?a.refs[0].rank:Infinity)-(b.grade.valid?b.refs[0].rank:Infinity):0)||Number(b.grade.valid)-Number(a.grade.valid)||b.grade.total-a.grade.total||(b.refs[0].time||0)-(a.refs[0].time||0)||a.refs[0].title.localeCompare(b.refs[0].title,'zh-CN'))
+ return rows.sort((a,b)=>(order==='priority'?Number(b.relevance>=18)-Number(a.relevance>=18):0)||(order==='content'?b.grade.content-a.grade.content:order==='recent'?(b.refs[0].time||0)-(a.refs[0].time||0):order==='rank'?(a.grade.valid?a.refs[0].rank:Infinity)-(b.grade.valid?b.refs[0].rank:Infinity):0)||Number(b.grade.valid)-Number(a.grade.valid)||b.grade.total-a.grade.total||(b.refs[0].time||0)-(a.refs[0].time||0)||a.refs[0].title.localeCompare(b.refs[0].title,'zh-CN'))
 }
 function hotWhen(t){return feedTime(t)?new Date(t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false,hourCycle:'h23'}):'时间未知'}
 function refLabel(r){
- const position=r.rank?'第 '+r.rank+' 名':r.provider==='archive'?'归档'+(r.order?' · 序号 '+r.order:''):r.k==='local'?'导入':r.provider==='60s'?'仅标题':'名次未知'
- return feeds[r.k]+' '+position+(r.cached?' · 缓存':'')+(r.rank&&!freshRank(r)?' · 旧榜':'')
+ const position=r.historical?'曾列第 '+r.rank+' 名 · '+r.historical:r.rank?'第 '+r.rank+' 名':r.provider==='archive'?'归档'+(r.order?' · 序号 '+r.order:''):r.k==='local'?'导入':r.provider==='60s'?'仅标题':'名次未知'
+ return feeds[r.k]+' '+position+(r.cached?' · 缓存':'')+(r.rank&&!r.historical&&!freshRank(r)?' · 旧榜':'')
 }
 function hotRef(r){
  const title=esc(r.title)
  const name=r.link?'<a href="'+esc(r.link).replaceAll('"','&quot;')+'" rel="noopener noreferrer" target="_blank">'+title+' ↗</a>':title
- return '<div class="sourceLine"><strong>'+refLabel(r)+'</strong> · '+(r.provider==='60s'?'读取于 ':'')+hotWhen(r.time)+(r.hot!==null?' · 热度值 '+r.hot.toLocaleString('zh-CN'):'')+'<br>'+name+'</div>'
+ return '<div class="sourceLine"><strong>'+refLabel(r)+'</strong> · '+(r.provider==='60s'?'读取于 ':'')+hotWhen(r.time)+(r.hot!==null?(r.historical?' · 当时热度值 ':' · 热度值 ')+r.hot.toLocaleString('zh-CN'):'')+'<br>'+name+'</div>'
 }
 function testHeading(){
  const title=document.querySelector('#titleProbe').value.trim()
@@ -438,7 +476,7 @@ function feedSummary(){
 function hotRender(){
  if(tab!==7)return
  const opened=[...app.querySelectorAll('details[open][id]')].map(el=>el.id)
- const preserved=['titleProbe','rawHot','ideaJSON','editHot','rivalTitles','allHot','newLens','filmFormat'].map(id=>[id,document.getElementById(id)?.value])
+ const preserved=['titleProbe','rawHot','ideaJSON','editHot','rivalTitles','allHot','newLens'].map(id=>[id,document.getElementById(id)?.value])
  const selected=hotRows[hotPick],active=document.activeElement?.id
  const sliders=Array.from(app.querySelectorAll('.hotBar input'),el=>el.value)
  const scroll=app.querySelector('.hotList')?.scrollTop||0
@@ -456,7 +494,7 @@ function hotRender(){
  <input id="hotQuery" type="search" aria-label="搜索热点" placeholder="搜索原题、角度或心理原理" oninput="hotSearch=this.value.trim();buildHot();hotResults()">
  <select aria-label="榜单" onchange="hotSource=this.value;hotRender()">${options([['','全部来源'],...Object.entries(feeds)],hotSource)}</select>
  <select aria-label="心理方向" onchange="hotGroup=this.value;hotRender()">${options([['','全部方向'],...Array.from(new Set(lenses.map(l=>l[0])),v=>[v,v])],hotGroup)}</select>
- <select aria-label="排序" onchange="hotOrder=this.value;hotRows=[];hotRender()">${options([['priority','优先分排序'],['content','按内容分'],['rank','按原榜名次'],['recent','按时间']],hotOrder)}</select></div>
+ <select aria-label="排序" onchange="hotOrder=this.value;hotRows=[];hotRender()">${options([['priority','相关优先'],['content','按内容分'],['rank','按原榜名次'],['recent','按时间']],hotOrder)}</select></div>
  <div id="hotResults"></div>
  <div class="toolsHot">
  <details id="manualHot"><summary>导入标题或自选原榜角度</summary>
@@ -469,10 +507,10 @@ function hotRender(){
  </div></section>`
  document.querySelector('#rawHot').value=hotDraft
  document.querySelector('#hotQuery').value=hotSearch
- hotResults();mountDiscover()
  const same=hotRows[hotPick]?.id===selected?.id
+ if(selected&&same)hotRows[hotPick].format=selected.format
+ hotResults();mountDiscover()
  if(selected&&same){
-  hotRows[hotPick].format=selected.format
   if(sliders.length&&opened.includes('reviewPitch')){
    app.querySelectorAll('.hotBar input').forEach((el,j)=>el.value=sliders[j])
    hotGrade()
@@ -480,7 +518,7 @@ function hotRender(){
  }
  for(const [id,v] of preserved){
   const el=document.getElementById(id)
-  if(!el||v==null||!same&&['editHot','ideaJSON','rivalTitles','filmFormat'].includes(id))continue
+  if(!el||v==null||!same&&['editHot','ideaJSON','rivalTitles'].includes(id))continue
   if(id==='editHot'&&v===selected?.title)continue
   if(id==='allHot'&&v&&![...el.options].some(o=>o.value===v)){
    el.prepend(new Option('原题已更新，请重新选择','',true,true));el.value='';continue
@@ -529,7 +567,7 @@ function topicNumber(g){
 function topicLine(h,j,home=false){
  const r=h.refs[0],g=h.grade
  const shown=!home&&hotOrder==='content'?{total:g.content,valid:false}:g
- return `<button class="topicLine" ${home?'onclick="openTodayHot('+j+')"':'aria-pressed="'+(j===hotPick)+'" onclick="hotChoose('+j+')"'}><span class="topicInfo"><small>${refLabel(r)}${r.hot!==null?' · 热度 '+r.hot.toLocaleString('zh-CN'):''}</small><b>${esc(!home&&savedOnly?h.title:r.title)}</b><small>${esc(h.principle)} · ${g.fit}</small></span>${topicNumber(shown)}</button>`
+ return `<button class="topicLine" ${home?'onclick="openTodayHot('+j+')"':'aria-pressed="'+(j===hotPick)+'" onclick="hotChoose('+j+')"'}><span class="topicInfo"><small>${refLabel(r)}${r.hot!==null&&!r.historical?' · 热度 '+r.hot.toLocaleString('zh-CN'):''}</small><b>${esc(!home&&savedOnly?h.title:r.title)}</b><small>${esc(h.principle)} · ${g.fit}</small></span>${topicNumber(shown)}</button>`
 }
 function gradeIntro(h,g=h.grade){
  const marks=`${g.fit} ${g.relevance}/30 · ${h.reviewed?'人工复评':'创作准备'} ${g.ready}/30`
@@ -543,7 +581,7 @@ function scoreExplain(h){
  <small>${g.valid?'按 '+hotWhen(g.now)+' 计算。原榜第 '+r.rank+' 名，采样于 '+hotWhen(r.time)+'。':'仅对 6 小时内有明确名次的抖音、微博前 20 条计算优先分，此处只评内容。'}</small></div>
  <p>关联度由原题${h.match?'中的「'+esc(h.match)+'」':'和手选方向'}匹配。直接心理情境 30 分，相关场景 18 分，宽泛联想 6 分，未匹配 0 分。</p>
  <p>${h.reviewed?'人工复评按下方 7 项加权得分 ÷ 45 × 30，四舍五入，替换创作准备分。':'创作准备按文字线索每项 6 分。'+g.checks.map(([n,v])=>(v?'✓ ':'– ')+n).join('　')+'。勾选表示命中规则，仍需本人核实。'}</p>
- <p>名次分为 21 减原榜名次。时效分从 15 线性降至 0，按 6 小时折算并四舍五入。两平台在有效期内出现相同原题加 5 分。热度值仅展示。默认先排优先分，再按内容分排其余题目。</p>
+ <p>名次分为 21 减原榜名次。时效分从 15 线性降至 0，按 6 小时折算并四舍五入。两平台在有效期内出现相同原题加 5 分。热度值仅展示。默认把场景相关和直接相关的题目放在前面。组内先排优先分，再按内容分排列其余题目。</p>
  <small>分数用于安排试拍顺序，不能推断平台推荐概率、播放量或心理学结论。</small>`
 }
 function hotResults(){
@@ -557,17 +595,18 @@ function hotResults(){
  }
  const h=hotRows[hotPick],r=h.refs[0]
  for(const row of hotRows)row.grade=topicGrade(row)
- const g=h.grade
- el.innerHTML=`<div class="hotGrid"><section class="hotRail"><div class="title"><b>${savedOnly?'草稿':'候选'} · ${hotRows.length}</b><small>${hotRows.filter(v=>v.grade.valid).length} 条有有效榜位</small></div>
- <div class="hotList">${hotRows.map((v,j)=>topicLine(v,j)).join('')}</div></section>
+ const g=h.grade,format=h.format||(r.k==='bili'?'bili':'dy')
+ el.innerHTML=`<div class="hotGrid"><section class="hotRail"><div class="title"><b>${savedOnly?'草稿':'候选'} · ${hotRows.length}</b><small>有效榜位 ${hotRows.filter(v=>v.grade.valid).length} 条</small></div>
+ <div class="hotList">${hotRows.map((v,j)=>(hotOrder==='priority'&&!savedOnly&&v.relevance<18&&(!j||hotRows[j-1].relevance>=18)?'<p class="weakTopic">延伸线索 · 仅命中宽泛词，先核对原题</p>':'')+topicLine(v,j)).join('')}</div></section>
  <article class="card" id="pitch">
  <div class="pitchIntro"><span>${esc(h.group)}　/　${esc(h.principle)} · ${h.lens[7]?'AI 待审':'待查证'}</span><button class="plain" onclick="const d=document.querySelector('#howScore');d.open=!d.open;if(d.open)d.scrollIntoView({block:'nearest'})">${gradeLabel(g)} ${g.total} / ${g.valid?100:60} ⓘ</button></div>
  <h2>${esc(h.title)}</h2>
  <div class="cue"><b>开场</b><span>${esc(h.scene)}</span><b>验证</b><span>${esc(h.action)}</span><b>边界</b><span>${esc(h.limit)}</span></div>
- <div class="row makeFilm"><select id="filmFormat" aria-label="制片平台" onchange="hotRows[hotPick].format=this.value"><option value="dy">抖音 · 竖屏</option><option value="bili">B 站 · 横屏</option></select><button class="primary" onclick="hotCreate()">建制片单 →</button><button id="savePitch" onclick="this.textContent=keepPitch(hotRows[hotPick])?'已存草稿':'仅本次有效'">${tuned.has(h.id)?'已存草稿':'存草稿'}</button><button class="plain" onclick="hotExport()">导出</button></div>
+ <div class="row makeFilm"><select id="filmFormat" aria-label="制片平台" onchange="hotRows[hotPick].format=this.value;document.querySelector('#planPreview').innerHTML=showPlan(hotRows[hotPick],this.value==='bili')"><option value="dy">抖音 · 竖屏</option><option value="bili">B 站 · 横屏</option></select><button class="primary" onclick="hotCreate()">建制片单 →</button><button id="savePitch" onclick="this.textContent=keepPitch(hotRows[hotPick])?'已存草稿':'仅本次有效'">${tuned.has(h.id)?'已存草稿':'存草稿'}</button><button class="plain" onclick="hotExport()">导出</button></div>
  ${hotRef(r)}
  ${h.refs.length>1?'<details><summary>其他同题来源 · '+(h.refs.length-1)+'</summary>'+h.refs.slice(1).map(hotRef).join('')+'</details>':''}
  ${relatedPitch(h)}
+ <details id="planPreview">${showPlan(h,format==='bili')}</details>
  <details id="howScore"><summary>评分依据与人工复评</summary>${scoreExplain(h)}
  <details id="reviewPitch"><summary>人工复评 · 7 个维度</summary>
  <div class="title"><b>${h.reviewed?'已复评':h.legacyReview?'旧稿分值待确认，尚未计入':'初始建议，请按实际稿件调整'}</b><strong id="hotGrade"></strong></div>
@@ -579,7 +618,7 @@ function hotResults(){
  <details id="historyHot"><summary>榜位变化与同题分析</summary>${trendPanel(h)}</details>
  </article></div>`
  document.querySelector('#editHot').value=h.title
- document.querySelector('#filmFormat').value=h.format||(r.k==='bili'?'bili':'dy')
+ document.querySelector('#filmFormat').value=format
  hotGrade()
 }
 function hotChoose(j){
@@ -612,25 +651,84 @@ function hotGrade(remember=false,reset=false){
  if(!ok)document.querySelector('#savePitch').textContent='仅本次有效'
  document.querySelector('.hotList [aria-pressed=true]').scrollIntoView({block:'nearest'})
 }
-function hotNotes(wide=false){
- const h=hotRows[hotPick],g=topicGrade(h)
- return [h.title,h.group+' · '+h.principle+'（待核查）',h.scene,h.action,h.limit,h.lens[7]?'AI 提议 · 待查证':h.manual?'手动选择 · 待查证':'本地规则匹配 · 待查证',gradeLabel(g)+' '+g.total+'/'+(g.valid?100:60)+' · '+hotWhen(g.now),gradeIntro(h,g),'评分仅作选题参考，热度值不代表播放量。',h.reviewed?'人工复评 '+scoreModes[0].map(([label],j)=>label+' '+h.values[j]).join(' / '):'',wide?'':h.dy.recognized?h.dy.summary+'\n'+h.dy.tip:'标题暂无可用规则',...h.refs.map(r=>refLabel(r)+' '+hotWhen(r.time)+(r.hot!==null?' 热度值 '+r.hot:'')+' '+r.title+' '+r.link)].filter(Boolean).join('\n')
+// 文献只对应研究范式。热点里的人物、地点和动机不能由这些实验推断。
+const topicStudies={
+ '回忆与体验':['体验时长和回顾评分',8355141,'观看长短不同的片段时，片长对事后评价的影响较小。','片段实验不能直接预测整年感受，结尾也未必最重要。'],
+ '操作与回忆':['熟练打字者的键位记忆',24101344,'在标准英文键盘上，熟练打字者也未必能准确指出各个键的位置。','原实验用的是 QWERTY 键盘。手机九键只能作为改编演示。'],
+ '虚假真相效应':['重复与真实性判断',26301795,'实验中，反复见到的说法有时更容易被当成真的。','没有固定的重复次数能让人相信一句话。'],
+ '解释偏差':['模糊短信的解读','https://www.sciencedirect.com/science/article/pii/S0747563215301084','在一项年轻人短信研究里，较高的社交焦虑与更负面的解读有关。','研究讨论的是模糊消息，不能用一次猜测诊断某个人。'],
+ '善意低估':['感谢信与感受预测',29949445,'在感谢信实验中，写信的人低估了收信人有多开心。','感谢信和口头道谢有差别，不能直接推算一句话的效果。'],
+ '人际预期':['拒绝社交邀请',38079463,'研究社交邀约时，拒绝者往往把对方的负面反应估得太重。','研究的是休闲邀约，不能直接推到工作要求或紧急求助。'],
+ '聚光灯效应':['估计别人有多注意自己',10707330,'有些实验中，人们高估了自己的穿着或发言被别人注意到的程度。','这不意味着所有人都没在意，也不排除真实的负面反馈。'],
+ '选择过载':['选项数量与实际选择',11138768,'在一些实验情境中，更多选项吸引了注意，却未必让人更愿意选择。','选择难度、偏好和任务会改变结果。不能推出最好的选项数量。'],
+ '社会比较':['社交媒体中的自我评价',32790470,'在几项社交媒体研究中，频繁和更优秀的人比较可能影响当下的自我评价。','研究没有证明所有人刷朋友圈都会变得不开心。'],
+ '后见之明偏差':['赛前预测与赛后回忆',11478572,'一项球赛预测研究发现，了解后见之明偏差的人也可能受它影响。','样本来自心理学课堂，不能据此推断某一位球迷改过口。'],
+ '负面偏向':['消费者如何看待差评','https://onlinelibrary.wiley.com/doi/10.1002/dir.20090','研究者比较了不同产品的负面评价，还考察了读者如何判断评论者的动机。','研究没有给出一条差评等于几条好评的通用换算。']
 }
-function hotExport(){download('心理热点选题.md',hotNotes())}
+function studyFor(topic){
+ const key=typeof topic==='string'?topic:topic?.principle
+ if(!Object.hasOwn(topicStudies,key))return null
+ if(typeof topic==='object'&&(topic.lens[7]||angles.includes(topic.lens)||key==='社会比较'&&topic.group!=='社交关系'))return null
+ const [name,id,claim,boundary]=topicStudies[key]
+ return {name,url:typeof id==='number'?'https://pubmed.ncbi.nlm.nih.gov/'+id+'/':id,claim,boundary}
+}
+function filmingPlan(h,wide){
+ const study=studyFor(h)
+ const annualMeal=study&&h.principle==='回忆与体验'&&/烟火味|美食|一顿饭|一道菜|一口饭/.test(h.refs[0].title)
+ const lines=study&&({
+  '回忆与体验':['你这一年，真的这么糟吗？','我说这一年糟透了。猫翻了翻相册，问我，你说的是不是上周？','先给今年打个分，再翻一遍每个月的照片。你的分数变了吗？','别让最后一周，替前面十一个月交卷。'],
+  '操作与回忆':['别低头，字母 G 在哪？','我打字的时候手比脑子快。结果一张空键盘图，给我问住了。','先凭记忆标出几个键，再把手放回键盘，打同样几个字母。','手指记得的事，你能画出来吗？'],
+  '虚假真相效应':['三个人说，算三份证据吗？','群里一条消息，转眼又刷到两次。我差点就信了。','假设这三条点进去，转的都是同一张图。那你手上到底有几份证据？','下次看到第三条转发，先找第一条出处。'],
+  '聚光灯效应':['昨晚那句口误，谁还记得？','我回家以后把那句话重播了八百遍。猫倒好，连哪顿饭都忘了。','先猜有几个人记得。再问愿意聊的朋友，昨晚印象最深的是什么。','你最记得的那句话，可能只有你在重播。'],
+  '善意低估':['这句谢谢，我纠结了半天。','我担心说得太郑重。猫说，你上次给我的那条，我还留着。','先猜猜对方有多开心。发出感谢以后，有机会就听听对方怎么说。','你手机里还留着哪一句谢谢？'],
+  '解释偏差':['他只说了句「晚点说」。','我回了个好，脑子里已经把最近的聊天记录翻完了。','要是他正在开会呢？要是我们刚吵完架呢？消息一个字都没改。','他发了三个字。剩下那一整段，是谁写的？'],
+  '负面偏向':['就这一条，我不敢买了。','一整页好评，我偏偏记住了那句，等到饭都凉了。','同一家店，同一个价钱。只换掉那句评论，你还会点吗？','你最在意的，是差评的数量，还是它说的那件事？'],
+  '社会比较':['怎么就我还在原地？','朋友又发了张漂亮照片。猫问我，上次为了发一张，你删了几张？','给你看同一次旅行的两组照片。一组只有日落，另一组还有误车和排队。','我拿自己的全部，去比人家挑出来的那一张了。'],
+  '人际预期':['我今天，真不想去。','朋友约饭，我嘴上说好，脑子里已经开始算还能睡几个小时。','想象一下换你来约。朋友说今天想早点睡，你会有多介意？','下一次，你会怎么回这条邀约？'],
+  '后见之明偏差':['我早就知道他会赢。','猫掏出了我赛前发的语音。我怎么说的是，谁赢都不奇怪？','下次开赛前，写下你觉得他能赢的概率。赛后先凭记忆再写一遍，然后对答案。','你赛前的自己，会同意赛后的你吗？'],
+  '选择过载':['再给我五分钟，我还没选好。','选择一多，我第一反应是开心。半小时以后，我又想选老样子了。','同样的选择任务，先看少量选项，再看更多。记下花了多久，也问问自己满不满意。','今天你是想多看一会儿，还是想快点选完？']
+ })[h.principle]
+ const rows=[
+  [lines&&h.title===h.lens[3]?lines[0]:h.title,'近景，黑猫面对镜头，白猫从头顶探出。只显示问题的关键词。'],
+  [annualMeal?'我第一反应是上周那碗面。猫把相册翻回一月，原来我还念叨过这么多顿饭。':lines?lines[1]:h.scene,lines?h.scene:'先拍黑猫的动作，再切白猫的反应，留半秒停顿。'],
+  [lines?lines[2]:h.action,lines?h.action:'分屏呈现两种条件，只标明变化的因素。没有实测时不填结果。']
+ ]
+ if(study)rows.push([study.claim,'标出研究对象和任务，角标注明《'+study.name+'》。不展示虚构的实验数字。'])
+ if(wide){
+  rows.splice(2,0,['先别急着看答案。你觉得会发生什么？','定格两秒，让观众先做选择，白猫写下预测。'])
+  if(study&&study.boundary!==h.limit)rows.push([study.boundary,'并排标注原研究和本片演示的区别。'])
+ }
+ rows.push([h.limit,'黑猫提出另一种解释，白猫收起刚才的判断。'])
+ rows.push([lines?lines[3]:'再看一遍开头，你还会做同一个选择吗？','回到开场构图，留出观众回答的停顿。'])
+ return rows.map(([voice,visual])=>({voice:voice.replace(/\s+/g,' ').trim(),visual}))
+}
+function showPlan(h,wide){
+ const plan=filmingPlan(h,wide),study=studyFor(h)
+ return `<summary>试拍稿 · ${plan.length} 镜　${study?'附研究出处':'待补研究出处'}</summary>
+ ${study?`<p>查证线索　<a href="${study.url}" target="_blank" rel="noopener noreferrer">${study.name} ↗</a></p><p>${study.boundary}</p>`:'<p>目前只有场景和验证思路。先查证原理，再给出结论。</p>'}
+ <ol>${plan.map(r=>'<li><b>口播</b>'+esc(r.voice)+'<small><b>画面</b>'+esc(r.visual)+'</small></li>').join('')}</ol>
+ <small>初稿会随制片单保存。研究链接供核读，实际拍摄需核实口播与证据的适用范围。</small>`
+}
+function hotNotes(wide=false){
+ const h=hotRows[hotPick],g=topicGrade(h),study=studyFor(h)
+ return [h.title,h.group+' · '+h.principle+'（待核查）',h.scene,h.action,h.limit,h.lens[7]?'AI 提议 · 待查证':h.manual?'手动选择 · 待查证':'本地规则匹配 · 待查证',gradeLabel(g)+' '+g.total+'/'+(g.valid?100:60)+' · '+hotWhen(g.now),gradeIntro(h,g),'评分仅作选题参考，热度值不代表播放量。',h.reviewed?'人工复评 '+scoreModes[0].map(([label],j)=>label+' '+h.values[j]).join(' / '):'',wide?'':h.dy.recognized?h.dy.summary+'\n'+h.dy.tip:'标题暂无可用规则',...h.refs.map(r=>refLabel(r)+' '+hotWhen(r.time)+(r.hot!==null?(r.historical?' 当时热度值 ':' 热度值 ')+r.hot:'')+' '+r.title+' '+r.link),study?'查证线索 · '+study.name+' '+study.url+'\n'+study.claim+'\n'+study.boundary:'待补原始研究'].filter(Boolean).join('\n')
+}
+function hotExport(){download('心理热点选题.md',hotNotes(document.querySelector('#filmFormat').value==='bili'))}
 function hotCreate(){
  const wide=document.querySelector('#filmFormat').value==='bili'
  const h=hotRows[hotPick],old=filmList().find(i=>s['scTitle'+i]===h.title&&isShort(i)!==wide)
  if(old!=null&&!confirm('该平台已有同名制片单。确定另建一份？取消将打开已有稿。'))return filmSelect(old)
  const i=nextFilmId()
  if(i===null)return alert('草稿编号已用完，请先导出备份。')
- const notes=hotNotes(wide),g=topicGrade(h)
+ const notes=hotNotes(wide),g=topicGrade(h),study=studyFor(h),plan=filmingPlan(h,wide)
  if(hasCredential(notes))return alert('请移除疑似凭据。')
- s['scProd'+i+'_topic']=JSON.stringify({title:h.title,total:g.total,max:g.valid?100:60,by:h.reviewed?'人工复评':'文字规则',detail:gradeIntro(h),time:g.now})
+ s['scProd'+i+'_topic']=JSON.stringify({title:h.title,total:g.total,max:g.valid?100:60,by:h.reviewed?'人工复评':'文字规则',detail:gradeIntro(h,g),time:g.now,study:study?h.principle:null,plan})
  if(!wide&&h.dy.recognized){
   s['scProd'+i+'_snapshot']=JSON.stringify({version:'V2',rubric:h.reviewed?h.values:undefined,score:h.dy.score,labels:h.dy.labels,points:h.dy.points,quality:h.dy.quality,priority:h.dy.priority})
   s['scProd'+i+'_forecast']=h.title
  }
- Object.assign(s,{['scProd'+i+'_wide']:wide,['scTitle'+i]:h.title,['scRef'+i]:notes,['scAngle'+i]:h.scene,['scProd'+i+'_limit']:h.limit,['scSource'+i]:'待查证：'+h.principle+'。请补原始研究、适用条件及反例。热榜不是科学证据。',['scText'+i]:[h.title,h.scene,'待核实：这个现象能否用'+h.principle+'解释？',h.action,h.limit].join('\n')})
+ const source=study?[study.name+' · 待核读',study.url,study.claim,study.boundary].join('\n'):'待查证：'+h.principle+'。请补原始研究、适用条件及反例。'
+ Object.assign(s,{['scProd'+i+'_wide']:wide,['scTitle'+i]:h.title,['scRef'+i]:notes,['scAngle'+i]:h.scene+'\n'+h.action,['scProd'+i+'_limit']:h.limit,['scSource'+i]:source,['scText'+i]:plan.map(row=>row.voice).join('\n')})
  filmSelect(i)
 }
 function hotStart(){
