@@ -34,9 +34,14 @@ function syncStudio(){
 }
 const opStyle=`<style>
 .ops{display:grid;gap:18px;overflow-wrap:anywhere}.ops .card{margin:0;min-width:0}.ops h1,.ops h2,.ops h3{margin:0 0 9px}.ops .duo{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;min-width:0}.ops .banner{background:#e0e6e1;border-radius:20px;padding:26px}.ops small{color:#606572}.ops .pill{background:#f2e5da;border-radius:10px;padding:12px}.ops .entry{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0}.ops .entry label{flex:1 1 120px}.ops input:not([type=checkbox]),.ops select{width:100%;min-width:0;box-sizing:border-box}.ops .bars{display:flex;align-items:flex-end;height:137px;gap:5px;margin:16px 0 4px;border-bottom:1px solid #bbb}.ops .bars i{flex:1;border-radius:5px 5px 0 0;background:#b5b8ca}.ops .bars i.recent{background:#699086}.ops .line{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #e6e4df}.ops .line>*{min-width:0}.ops .line button{flex-shrink:0}.ops .line input{max-width:85px}.ops summary{cursor:pointer;font-weight:bold}.ops .metric{font-size:31px;font-weight:700}.ops progress{width:100%;accent-color:#65847d}.ops .track{display:flex;flex-wrap:wrap;gap:5px;margin:20px 0}.ops .track button{flex:1;white-space:nowrap}.ops .track .active{background:#535674;color:white}
+.ops.perfDesk{grid-template-columns:minmax(0,1fr);gap:14px}.perfDesk .perfFilters,.perfRow>summary{display:flex;align-items:center;justify-content:space-between;gap:16px}.perfDesk .perfFilters select{width:auto;padding:9px 15px}.perfDesk .perfFilters .row{margin:0}.perfDesk .perfFilters{flex-wrap:wrap;gap:8px}
+.perfDesk .banner h2{margin-top:8px}.perfHeader{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,37%);gap:32px;align-items:center}.perfTrend{background:#ffffff85;border-radius:14px;padding:15px 18px;min-width:0}.perfTrend .bars{margin:7px 0;height:102px;gap:3px;border-color:#c7d1ca}.perfTrend .bars button{display:flex;flex:1;align-items:flex-end;justify-content:center;padding:0;border:0;background:transparent;border-radius:0;min-width:0;box-shadow:none;height:100%}.perfTrend .bars button:hover,.perfTrend .bars button:focus-visible{background:#dae3dd}.perfTrend .bars i{height:var(--level);max-width:25px;background:#9daabd}.perfTrend small{font-size:12px}.perfTrend .bars i.recent{background:#537d70}.perfTrend output{display:block;font-size:13px;min-height:22px;color:#36534d}.perfTrend .title{gap:6px}.perfTrend .title b{font-size:14px}
+@media(max-width:960px){.perfHeader{grid-template-columns:minmax(0,1fr);gap:12px}.perfTrend .bars{height:76px}.perfTrend{padding:11px 13px}}.perfTotals,.calGroups{display:flex;flex-wrap:wrap;gap:20px 50px;margin:10px 0}.perfTotals div,.calGroups div{display:grid;gap:3px;color:#385750}.perfTotals span,.calGroups span{font-size:13px}.perfTotals strong,.calGroups b{font-size:28px;line-height:1.3}.calGroups div{flex:1 1 220px;background:#e8efe8;padding:14px;border-radius:12px}.calGroups div+div{background:#f3eee7}
+.perfDesk .perfRow{padding:10px 0}.perfRow>summary::-webkit-details-marker{display:none}.perfRow>summary>b{display:grid;text-align:right;flex:0 0 auto}.perfName{flex:1;min-width:0;display:grid;gap:4px;line-height:1.5}.perfRow small{font-size:12px;font-weight:400}.perfName i{height:4px;border-radius:4px}.perfDetails{background:#f0f1ec;padding:16px;border-radius:12px}.perfValues{display:grid;grid-template-columns:minmax(85px,1.4fr) 1fr 1.2fr;gap:4px 12px;margin:10px 0;font-size:14px;font-variant-numeric:tabular-nums}.perfDesk .card>.title{margin-bottom:10px}.ops .platformGuide a{font-size:13px}
+@media(max-width:620px){.perfDesk .banner{padding:14px}.perfTotals{gap:12px 18px}.perfTotals strong,.calGroups b{font-size:22px}.perfTotals span{font-size:12px}.perfDesk .perfFilters>.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.perfDesk .perfFilters select{width:100%}.perfDetails{padding:10px}.perfValues{font-size:12px;gap:4px}.perfDesk .line{align-items:start;flex-wrap:wrap}}
 @media(max-width:750px){.ops .duo{grid-template-columns:1fr}.ops .banner{padding:18px}.ops .line input{max-width:66px}.ops .line{gap:6px}.ops{grid-template-columns:minmax(0,1fr)}}
 </style>`
-let network=0,windowId=1,showSample=false
+let network=0,windowId=1,showSample=false,opDuration=0
 const networks=['抖音','B 站'],opChecks=['头像清晰，小图可辨','昵称好记，与科普方向一致','简介说清给谁看、解决什么问题','主页封面、字号与栏目风格统一','置顶或代表作能体现定位','有明确的系列入口或下一集引导','素材授权、引用与 AI 标识已检查','已检查账号安全和登录设备']
 function opsRead(){
  try{const v=JSON.parse(s.ops);if(v&&typeof v==='object'&&!Array.isArray(v))return v}catch{}
@@ -54,7 +59,14 @@ function opRecords(){
  const a=opsRead().records
  return Array.isArray(a)?a.filter(v=>v&&typeof v.title==='string'&&typeof v.date==='string'&&Number.isSafeInteger(v.views)&&v.views>=0):[]
 }
-const csvFields=['平台','发布时间','作品标题','观察小时','播放量','完播率','5秒留存率','推荐流量占比'],opHours=[24,72,2,168]
+// 前四列之后按此顺序读写。最后一项是制片复盘的指标序号。
+const opMetrics=[
+ ['views','播放量','count',0],['finish','完播率','%',2],['hold','5秒留存率','%',8],['rec','推荐流量占比','%'],
+ ['lengthSec','视频秒数','sec',12],['avgSec','平均播放秒数','sec',1],['likes','点赞','count',6],['comments','评论','count',3],
+ ['favorites','收藏','count',4],['shares','分享','count',7],['coins','投币','count',9],['danmaku','弹幕','count',10],
+ ['ctr','封面点击率','%',11],['follows','新增关注','count',5]
+]
+const csvFields=['平台','发布时间','作品标题','观察小时',...opMetrics.map(v=>v[1])],opHours=[24,72,2,168]
 function opTemplate(){
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob(['\uFEFF'+csvFields.join(',')+'\r\n'],{type:'text/csv;charset=utf-8'}))
@@ -75,31 +87,47 @@ function opParse(text){
   }
   return cells
  })
- const head=rows.shift().map(x=>({'日期':'发布时间','发布日期':'发布时间','标题':'作品标题','播放':'播放量','观察时长':'观察小时'}[x]||x).replace(/[ %％（）()]/g,''))
+ const head=(rows.shift()||[]).map(x=>({'日期':'发布时间','发布日期':'发布时间','标题':'作品标题','播放':'播放量','观察时长':'观察小时'}[x]||x).replace(/[ %％（）()]/g,'').replace(/百分数$/,''))
  if(!rows.length||rows.length>3000||csvFields.slice(0,5).some(k=>!head.includes(k))||new Set(head).size!==head.length)throw Error('请使用模板前五列，导入 1–3000 条数据。')
  return rows.map((row,j)=>{
-  const [p,d,title,h,v,...rates]=csvFields.map(k=>row[head.indexOf(k)]??'')
-  const platform=['抖音','B站','哔哩哔哩'].indexOf(p.replaceAll(' ','').toUpperCase()),period=opHours.indexOf(+h)
+  const [p,d,title,h,...values]=csvFields.map(k=>row[head.indexOf(k)]??'')
+  const platform=['抖音','B站','哔哩哔哩'].indexOf(p.replaceAll(' ','')),period=opHours.map(String).indexOf(h)
   const date=d.replaceAll('/','-').replace('T',' ').replace(/^(\d{4})-(\d{1,2})-(\d{1,2})$/,(_,y,m,t)=>y+'-'+m.padStart(2,'0')+'-'+t.padStart(2,'0')+' 00:00').replace(/:\d\d:\d\d$/,v=>v.slice(0,3))
-  const dt=new Date(date.replace(' ','T')+'Z'),views=Number(v.replaceAll(',',''))
-  const nums=rates.map(x=>x===''?null:Number(x.replace(/[%％]$/,'')))
-  if(row.length>head.length||platform<0||period<0||!title||title.length>200||!/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(date)||!isFinite(dt)||dt.toISOString().slice(0,16)!==date.replace(' ','T')||!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(v)||!Number.isSafeInteger(views)||nums.some((n,i)=>n!==null&&(!/^\d+(\.\d+)?[%％]?$/.test(rates[i])||n<0||n>100)))throw Error('第 '+(j+2)+' 行有误，请核对平台、时间、标题、观察小时、播放量和百分数。')
+  const dt=new Date(date.replace(' ','T')+'Z')
+  if(row.length>head.length||platform<0||period<0||!title||title.length>200||!/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(date)||!isFinite(dt)||dt.toISOString().slice(0,16)!==date.replace(' ','T'))throw Error('第 '+(j+2)+' 行有误，请核对列数、平台、时间、标题和观察小时。')
   if(dt.getTime()+(opHours[period]-8)*3600000>Date.now())throw Error('第 '+(j+2)+' 行尚未达到所选观察时长，请按北京时间核对。')
-  return {platform:Math.min(1,platform),period,date,title,views,finish:nums[0],hold:nums[1],rec:nums[2]}
+  const record={platform:Math.min(1,platform),period,date,title}
+  opMetrics.forEach(([key,label,type],i)=>{
+   const x=values[i],n=Number(x.replaceAll(',','').replace(/[%％]$/,''))
+   if(x===''&&key!=='views'){record[key]=null;return}
+   const ok=type==='count'?/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(x)&&Number.isSafeInteger(n)
+    :type==='%'?/^\d+(\.\d+)?[%％]?$/.test(x)&&n<=100
+    :/^\d+(\.\d+)?$/.test(x)&&Number.isFinite(n)&&(key!=='lengthSec'||n>0)
+   if(!ok)throw Error('第 '+(j+2)+' 行「'+label+'」请填'+(type==='count'?'非负整数':type==='%'?'0–100 的百分数':key==='lengthSec'?'大于 0 的秒数':'非负秒数')+'。')
+   record[key]=n
+  })
+  return record
  })
 }
 function opAdd(text){
  try{
   const incoming=opParse(text),keyOf=v=>JSON.stringify([v.platform,v.period,v.date,v.title])
   const all=new Map(opRecords().map(v=>[keyOf(v),v])),count=all.size
-  incoming.forEach(v=>all.set(keyOf(v),v))
+  for(const v of incoming){
+   const key=keyOf(v),old=all.get(key)
+   if(old)for(const [k] of opMetrics)v[k]??=old[k]??null
+   all.set(key,{...old,...v})
+  }
   if(all.size>3000)throw Error('超出 3000 条上限，请先备份和清理旧记录。')
-  if(!confirm('新增 '+(all.size-count)+' 条，更新或合并 '+(incoming.length-all.size+count)+' 条。相同平台、窗口、发布时间和标题以最后一行为准。继续导入？'))return
-  if(opsWrite({records:[...all.values()]})){network=incoming[0].platform;windowId=incoming[0].period;showSample=false;accountPage()}
+  if(!confirm('新增 '+(all.size-count)+' 条，更新或合并 '+(incoming.length-all.size+count)+' 条。相同平台、窗口、发布时间和标题按最后一次非空值更新，留空保留原值。继续导入？'))return
+  if(opsWrite({records:[...all.values()]})){
+   network=incoming[0].platform;windowId=incoming[0].period;showSample=false;opDuration=0
+   if(tab===22)performancePage();else accountPage()
+  }
  }catch(err){alert(err.message)}
 }
 function opManual(form){
- opAdd(csvFields.join(',')+'\n'+[networks[network],form.elements.date.value,form.elements.title.value,opHours[windowId],...['views','finish','hold','rec'].map(k=>form.elements[k].value)].map(v=>'"'+String(v).replaceAll('"','""')+'"').join(','))
+ opAdd(csvFields.join(',')+'\n'+[networks[network],form.elements.date.value,form.elements.title.value,opHours[windowId],...opMetrics.map(([k])=>form.elements[k]?.value??'')].map(v=>'"'+String(v).replaceAll('"','""')+'"').join(','))
 }
 function opAnalysis(rows){
  const recent=rows.slice(-3),base=rows.slice(-13,-3),n=rows.length
@@ -108,8 +136,8 @@ function opAnalysis(rows){
  const chart=base.concat(recent),peak=Math.max(1,...chart.map(v=>v.views))
  const low=med>0&&now<=med*.5&&now<=med-2*mad,high=med>0&&now>=med*2&&now>=med+2*mad
  const diff=med?Math.round(100*(now-med)/med):null
- const rates=[['hold','5 秒留存','让第一帧直接展示反常现象'],['finish','完播','缩短解释，把验证结果提前'],['rec','推荐占比','核对来源结构和作品可见性']].map(([k,name,tip])=>{
-  const a=base.map(v=>v[k]).filter(Number.isFinite),b=recent.map(v=>v[k]).filter(Number.isFinite)
+ const rates=[network?['ctr','封面点击率','对照封面承诺和标题信息']:['hold','5 秒留存','让第一帧直接展示反常现象'],['finish','完播','缩短解释，把验证结果提前'],['rec','推荐占比','核对来源结构和作品可见性']].map(([k,name,tip])=>{
+  const a=base.filter(v=>v.views>0).map(v=>v[k]).filter(validRate),b=recent.filter(v=>v.views>0).map(v=>v[k]).filter(validRate)
   if(a.length<5||b.length<3)return `<p>${name} · 缺记录（基线 ${a.length}/至少 5，近期 ${b.length}/3）</p>`
   const x=medianRate(a),y=medianRate(b)
   return `<p>${name}　${+x.toFixed(2)}% → ${+y.toFixed(2)}% ${x-y>=5?'<br>可测试 · '+tip:''}</p>`
@@ -132,15 +160,17 @@ function accountPage(){
  const rows=showSample?[900,1200,950,1000,1100,360,410,330].map((views,j)=>({title:'示例 '+(j+1),views,finish:j<5?42:30,hold:j<5?68:52,date:'示例日 '+(j+1)})):opList()
  const link=network?'https://member.bilibili.com/':'https://creator.douyin.com/'
  const films=[...filmList(),...Array.from({length:12},(_,i)=>i)].filter(i=>isShort(i)===!network&&Number.isFinite(s['scM'+i+'_'+windowId+'_0']))
- app.innerHTML=opStyle+`<div class="ops"><div class="title"><h1>账号体检</h1><div class="row">${networks.map((v,i)=>`<button class="${i===network?'primary':''}" onclick="network=${i};showSample=false;accountPage()">${v}</button>`).join('')}</div></div>
+ app.innerHTML=opStyle+`<div class="ops"><div class="title"><h1>账号体检</h1><div class="row">${networks.map((v,i)=>`<button class="${i===network?'primary':''}" onclick="network=${i};showSample=false;accountPage()">${v}</button>`).join('')}<button class="plain" onclick="showSample=false;opDuration=0;go(22)">作品表现 →</button></div></div>
  <section class="banner"><small>${networks[network]}　 /　每个平台记录一个账号</small><h2>${showSample?'演示模式 · 不计入你的记录':'我的流量有变化吗？'}</h2>
  <div class="row">${[2,0,1,3].map(i=>`<button class="${windowId===i?'primary':''}" onclick="windowId=${i};accountPage()">${filmTimes[i]}${showSample?'':' · '+windows.filter(v=>v.period===i).length+' 条'}</button>`).join('')}<button onclick="showSample=!showSample;accountPage()">${showSample?'退出演示':'查看示例'}</button></div>
  <p>按作品发布后相同时长的累计播放比较。只读取你提供的数据，不登录平台。请勿填写密码、Cookie 或密钥。</p>
  ${showSample?'':`<div class="row"><button class="primary" onclick="document.getElementById('csvImport').click()">导入 CSV</button><input hidden type="file" id="csvImport" accept=".csv" onchange="readOpsFile(this)"><button onclick="opTemplate()">下载空白模板 ↓</button><button onclick="const el=document.getElementById('opForm');el.open=true;el.scrollIntoView()">逐条填写 ${films.length?'· 可从复盘带入':''}</button></div>
- <details><summary>导入格式与隐私</summary><p>使用 UTF-8 逗号分隔文件。前五列必填，北京时间如 2026-12-01 18:30，观察小时填 2、24、72 或 168。百分数填 35 或 35%，缺失留空。请先把后台表格对齐模板，只录入已满观察时长的快照，同日多条请写时分。不同平台、时长会自动分组。</p><small>${csvFields.join(' · ')}。${studioMode==='guest'?'体验数据仅本页有效。':'统计数据随进度同步至私人云端，也包含在导出的备份中，请勿公开。'}</small></details>
+ <details><summary>导入格式与隐私</summary><p>使用 UTF-8 逗号分隔文件。前五列必填，北京时间如 2026-12-01 18:30，观察小时填 2、24、72 或 168。百分数填 35 或 35%，次数填非负整数，秒数可带小数。缺失留空，更新已有记录时保留原值。请先把后台表格对齐模板，只录入已满观察时长的快照，同日多条请写时分。</p><small>${csvFields.join(' · ')}。${studioMode==='guest'?'体验数据仅本页有效。':'统计数据随进度同步至私人云端，也包含在导出的备份中，请勿公开。'}</small></details>
  <details id="opForm"><summary>添加一条 · ${networks[network]} / ${filmTimes[windowId]}</summary>
  <form onsubmit="event.preventDefault();opManual(this)">${films.length?`<select aria-label="从复盘带入" onchange="if(this.value)opFill(this.form,+this.value)"><option value="">从同窗口复盘带入</option>${films.map(i=>`<option value="${i}">${esc(filmName(i))}</option>`).join('')}</select>`:''}
- <div class="entry"><label>发布时间<input type="datetime-local" name="date" required></label><label>作品标题<input name="title" maxlength="200" required></label></div><div class="entry">${['views','finish','hold','rec'].map((k,i)=>`<label>${csvFields[i+4]}${i?' %':''}<input name="${k}" type="number" min="0" ${i?'max="100" step="any"':'required'}></label>`).join('')}</div><button class="primary">加入检测</button></form></details>`}</section>
+ <div class="entry"><label>发布时间<input type="datetime-local" name="date" required></label><label>作品标题<input name="title" maxlength="200" required></label></div>
+ <small>播放量必填，其余未知留空。百分数填 0–100，次数填整数，视频秒数需大于 0。</small>
+ <div class="entry">${opMetrics.filter(([k])=>network?k!=='hold':!['ctr','coins','danmaku'].includes(k)).map(([k,label,type])=>`<label>${label}${type==='%'?' %':''}<input name="${k}" type="number" min="0" step="${type==='count'?'1':'any'}" ${type==='%'?'max="100"':''} ${k==='views'?'required':''}></label>`).join('')}</div><button class="primary">加入检测</button></form></details>`}</section>
  <div class="duo"><section class="card">${opAnalysis(rows)}
  <details><summary>判断依据与局限</summary><p>按发布时间排序。近期中位数降至基线一半或升至两倍，同时差距至少为基线中位绝对偏差的两倍时提醒。留存等下降 5 个百分点时给出实验建议。阈值是个人复盘经验规则，未校正投放、节假日、内容差异或样本偏差。账号处罚以平台通知为准。</p></details>
  <details><summary>核对样本 · ${rows.length} 条</summary>${rows.slice().reverse().map(v=>`<div class="line"><span>${esc(v.title)}<br><small>${esc(v.date)}</small></span><b>${v.views.toLocaleString()}</b>${showSample?'':`<button onclick="opDelete(${v.index})">删除</button>`}</div>`).join('')}</details></section>
@@ -150,13 +180,95 @@ function accountPage(){
  <label>后台状态<select onchange="opsWrite({notice${network}:this.selectedIndex});accountPage()">${['尚未核对','已查，未见异常提示','存在待处理通知'].map((v,j)=>`<option ${data['notice'+network]===j?'selected':''}>${v}</option>`).join('')}</select></label>${data['notice'+network]===2?'<p class="pill">先按平台通知处理，记录受影响的作品与时间，再重看流量。</p>':''}</fieldset></section></div></div>`
 }
 function opFill(form,i){
- const m=k=>s['scM'+i+'_'+windowId+'_'+k]??''
- for(const [k,v] of Object.entries({title:filmName(i),views:m(0),hold:m(8),finish:m(2),rec:''}))form.elements[k].value=v
+ form.elements.title.value=filmName(i)
+ for(const [k,,,m] of opMetrics)if(form.elements[k])form.elements[k].value=m===undefined?'':s['scM'+i+'_'+windowId+'_'+m]??''
 }
 async function readOpsFile(input){
  const file=input.files[0];input.value=''
  if(!file)return
  try{if(file.size>2000000)throw Error();opAdd(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()))}catch{alert('请选择 2 MB 以内的 UTF-8 CSV 文件。')}
+}
+function platformGuide(wide){
+ const items=wide?[['推荐说明','https://www.bilibili.com/blackboard/activity-gPIvOmhxbh.html'],['创作声明公告','https://www.bilibili.com/opus/1208869908996161576'],['创作中心','https://member.bilibili.com/']]:[['推荐说明','https://trust.douyin.com/article/15381?channel=transparency&enter_from=channel_page'],['AI 标识','https://trust.douyin.com/article/7151778480801102'],['原创规范','https://trust.douyin.com/article/15179?channel=trust&enter_from=copy_link'],['创作者中心','https://creator.douyin.com/']]
+ return `<details class="platformGuide"><summary>${wide?'B 站':'抖音'}发布前核对 · 原创、出处与 AI 标识</summary>
+ <p>${wide?'封面和标题说清同一个问题，片中演示对照实验，简介给出研究出处。含 AI 生成内容时，在投稿的创作声明里如实选择相应标签。':'第一句话先给生活冲突，口播和画面要兑现标题。使用 AI 生成内容时，发布前按页面提示主动添加 AI 标识。'}</p>
+ <p>核对原始研究的对象和局限。个人感受不能诊断他人。示例用虚构情境，检查画面、配乐和声音的授权。拍法属于创作建议，具体声明以投稿页为准。</p>
+ <div class="row">${items.map(([title,url])=>`<a target="_blank" rel="noopener noreferrer" href="${url}">${title} ↗</a>`).join('')}</div></details>`
+}
+function opBenchmark(rows){
+ // 只拿严格更早发布的同窗口记录作对照，同一时刻的作品不互为基线。
+ let first=0
+ return rows.map((v,i)=>{
+  if(i&&v.date!==rows[i-1].date)first=i
+  const previous=rows.slice(Math.max(0,first-10),first)
+  const median=previous.length>=5?medianRate(previous.map(r=>r.views)):null
+  const mad=median===null?null:medianRate(previous.map(r=>Math.abs(r.views-median)))
+  const ratio=median>0?v.views/median:null
+  return {...v,previous,median,mad,ratio,high:ratio!==null&&ratio>=2&&v.views>=median+2*mad}
+ })
+}
+function opDetail(row){
+ const metrics=network?['ctr','avgSec','finish','coins','favorites','danmaku','comments','likes','shares','follows','rec']:['hold','finish','avgSec','shares','favorites','comments','follows','likes','rec']
+ const tips={ctr:'标题和封面各负责传递哪一条信息？下一次只换封面。',hold:'复看前五秒，试试先展示那条消息或那个动作。',finish:'检查解释是否太长，试一版提前展示结果的剪辑。',avgSec:'片长相近时，再比平均观看秒数和第一处流失。',shares:'找一句观众愿意发给朋友的话，改用另一个生活场景复测。',favorites:'把验证步骤做成一帧能看懂的对照图。',coins:'回看哪段提供了新证据，下一条试着把它放到前面。',danmaku:'给观众一个做选择的停顿，再揭示结果。',comments:'结尾留一个能用亲身经历回答的问题。',follows:'片尾交代下一集会验证什么。',likes:'核对情绪转折是否落在一个具体场景上。',rec:'核对创作者后台的流量来源和投放状态。'}
+ const data=metrics.flatMap(key=>{
+  const [,label,type]=opMetrics.find(([k])=>k===key)
+  const read=r=>{
+   const v=r[key]
+   if(!r.views||!Number.isFinite(v)||v<0)return null
+   if(type==='%')return validRate(v)?v:null
+   return type==='count'?Number.isSafeInteger(v)?1000*v/r.views:null:v
+  }
+  const value=read(row),base=row.previous.map(read).filter(Number.isFinite)
+  if(value===null)return []
+  const mid=base.length>=5?medianRate(base):null
+  return [{key,name:(type==='count'?'千播':'')+label,unit:type==='%'?'%':type==='sec'?' 秒':'',value,mid,count:base.length}]
+ })
+ const focus=data.find(v=>v.mid!==null&&v.value<v.mid)||data.find(v=>v.mid!==null)
+ const fmt=(n,unit='')=>n===null?'—':Number(n.toFixed(2)).toLocaleString('zh-CN')+unit
+ return `<div class="perfDetails"><small>${esc(row.date)}　${row.lengthSec?'片长 '+fmt(row.lengthSec,' 秒')+'　':''}${row.previous.length} 条较早作品 · 播放中位数 ${fmt(row.median)} · 中位绝对偏差 ${fmt(row.mad)}</small>
+ ${data.length?`<div class="perfValues"><b>指标</b><b>本条</b><b>此前中位数</b>${data.map(v=>`<span>${v.name}</span><b>${fmt(v.value,v.unit)}</b><span>${fmt(v.mid,v.unit)} · ${v.count} 条</span>`).join('')}</div><small>千播指标按次数 ÷ 播放量 × 1000 计算，空值不补零，每项至少 5 份基线记录。</small>`:`<p>${row.views?'目前只有播放量，可在体检里补充留存或互动。':'本片为 0 播放，跳过全部比率与观看指标。'}</p>`}
+ <p>${focus?'下次试一项 · '+tips[focus.key]:'先记录这条视频想验证的一个变化，再补同窗口数据。'}</p>
+ <button onclick="followTopic(${row.index})">用这个题想下一条 →</button></div>`
+}
+function followTopic(index){
+ const row=opRecords()[index]
+ if(!row)return
+ poolFind='';poolFilter='';poolArchive=false
+ go(21)
+ const form=app.querySelector('.poolAdd')
+ form.elements.format.value=network?'bili':'dy'
+ form.elements.idea.value=row.title.slice(0,120)
+ form.elements.idea.select()
+}
+function performancePage(){
+ showSample=false
+ const all=opList(),ranges=['全部片长','≤ 30 秒','>30–60 秒','>1–3 分钟','超过 3 分钟']
+ const bounds=[0,30,60,180,Infinity]
+ const rows=opBenchmark(all.filter(v=>!opDuration||v.lengthSec>bounds[opDuration-1]&&v.lengthSec<=bounds[opDuration]))
+ const recent=rows.slice(-30),comparable=recent.filter(v=>v.ratio!==null),hits=comparable.filter(v=>v.high)
+ const ranked=recent.slice().sort((a,b)=>Number(b.high)-Number(a.high)||b.views-a.views||b.date.localeCompare(a.date))
+ const peak=Math.max(1,...recent.map(v=>v.views)),center=medianRate(recent.map(v=>v.views))
+ const counts=opRecords().filter(v=>v.platform===network)
+ app.innerHTML=opStyle+`<section class="ops perfDesk hotDesk">
+ <div class="title hotHeading"><h1>作品表现</h1><div class="row">${networks.map((n,i)=>`<button class="${network===i?'primary':''}" onclick="network=${i};opDuration=0;performancePage()">${n}</button>`).join('')}<button class="plain" onclick="go(18)">账号体检 →</button></div></div>
+ <div class="perfFilters"><div class="row">${[2,0,1,3].map(i=>`<button class="${i===windowId?'primary':''}" onclick="windowId=${i};performancePage()">${filmTimes[i]} · ${counts.filter(r=>r.period===i).length}</button>`).join('')}</div>
+ <select aria-label="按视频时长筛选" onchange="opDuration=this.selectedIndex;performancePage()">${ranges.map((v,i)=>`<option ${i===opDuration?'selected':''}>${v}</option>`).join('')}</select></div>
+ <section class="banner ${recent.length>1?'perfHeader':''}"><div><small>${networks[network]}　/　发布后 ${filmTimes[windowId]}　/　个人后台数据</small>
+ ${recent.length?`<div class="perfTotals"><div><strong>${center.toLocaleString('zh-CN')}</strong><span>播放中位数</span></div><div><strong>${comparable.length?hits.length:'—'}</strong><span>相对高表现</span></div><div><strong>${comparable.length} / ${recent.length}</strong><span>可比较 / 近期作品</span></div></div>
+ <p>${hits.length?'先看超出自己基线的作品，再选一项拍法复测。':comparable.length?'近期没有同时达到两项高表现条件的作品。':recent.length<6?'还差 '+(6-recent.length)+' 条才可能比较第一条作品。':'此前可比作品不足或播放中位数为零，暂不判断。'}</p>`:`<h2>${all.length?'这个片长暂时没有数据':'先导入一条真实作品'}</h2><p>${all.length?'没有填写视频秒数的作品仅在「全部片长」里出现。':'从创作者后台记录同一账号的累计数据。先填平台、发布时间、标题、观察小时和播放量。'}</p>`}
+ <div class="row"><button class="primary" onclick="document.getElementById('csvImport').click()">导入 CSV</button><input hidden type="file" id="csvImport" accept=".csv" onchange="readOpsFile(this)"><button onclick="opTemplate()">下载模板 ↓</button><button onclick="go(18);const d=document.getElementById('opForm');d.open=true;d.scrollIntoView()">逐条填写</button><a href="${network?'https://member.bilibili.com/':'https://creator.douyin.com/'}" target="_blank" rel="noopener noreferrer">去创作中心 ↗</a></div>
+ <small>${network?'建议补封面点击率、平均观看秒数、收藏、投币和弹幕。':'建议补 5 秒留存、完播、平均观看秒数、分享和收藏。'}未知留空，百分数按 0–100 填写。</small></div>
+ ${recent.length>1?`<section class="perfTrend"><div class="title"><b>播放走势</b><small>按发布时间 · 峰值 ${Math.max(...recent.map(v=>v.views)).toLocaleString('zh-CN')}</small></div>
+ <div class="bars">${recent.map(v=>`<button aria-label="${esc(v.date).replaceAll('"','&quot;')}，${v.views} 播放" onfocus="this.onmouseenter()" onmouseenter="document.getElementById('perfPoint').textContent=this.getAttribute('aria-label')" onclick="const el=document.getElementById('opRow${v.index}');el.open=true;el.scrollIntoView({block:'center'})"><i class="${v.high?'recent':''}" style="--level:${v.views/peak*100}%"></i></button>`).join('')}</div>
+ <output id="perfPoint">${esc(recent.at(-1).date)}，${recent.at(-1).views} 播放</output><small>从早到晚，绿色为相对高表现。点柱子看明细。</small></section>`:''}</section>
+ ${recent.length?`<section class="card"><div class="title"><h2>哪条值得再拍？</h2><small>近期 ${recent.length} 条 · 点开看差别</small></div>
+ ${ranked.map(r=>`<details class="perfRow" id="opRow${r.index}"><summary><span class="perfName"><small>${esc(r.date.slice(5,10))}　${r.high?'相对高表现':r.ratio===null?'暂无基线':'基线对照'}</small>${esc(r.title)}<i style="width:${r.views/peak*100}%;background:${r.high?'#477569':'#a7b6b4'}"></i></span><b>${r.views.toLocaleString('zh-CN')} 播放<small>${r.ratio===null?'—':r.ratio.toFixed(2)+' 倍'}　▾</small></b></summary>${opDetail(r)}</details>`).join('')}</section>`:''}
+ <div id="pitchCalibration"></div>
+ <details><summary>高表现怎么判断？</summary><p>仅使用你填写的单个账号记录，按平台、观察时长、所选片长分开。取最近 30 条展示，每条对照发布时间严格更早的最近 5–10 条。播放量达到此前中位数的 2 倍，同时至少高出 2 个中位绝对偏差，标记为相对高表现。播放中位数为零时不判定。</p>
+ <p>这是你的历史对照规则。平台没有在这里提供爆款门槛。请另查投放、热点、题材和发布时间差异。空值与零播放分开处理。每个平台只录一个账号，使用北京时间，重复导入相同标题、平台、发布时间和观察窗口只更新非空值。</p></details>
+ ${platformGuide(!!network)}
+ </section>`
+ mountCalibration(rows,network,windowId)
 }
 let todayRows=[]
 function todayHot(){
@@ -164,7 +276,7 @@ function todayHot(){
  if(!el)return
  const seen=new Set()
  todayRows=sortHot(topicCandidates(),'priority').filter(h=>{
-  if(h.relevance<18||seen.has(h.principle))return false
+  if(h.refs[0].k==='local'||h.grade.unrated||h.relevance<18||seen.has(h.principle))return false
   seen.add(h.principle);return true
  }).slice(0,3)
  el.innerHTML=todayRows.length?todayRows.map((h,j)=>topicLine(h,j,true)).join(''):`<p class="noHot">${hotBusy?'正在核对公开榜单…':'暂时没有明确相关的公开标题，可去选题库查看延伸线索或导入标题。'}</p>`
@@ -191,10 +303,11 @@ function todayPage(){
  ${started?`<div class="daySteps" aria-label="制作步骤">${stagesFilm.map((v,k)=>`<button aria-pressed="${k===n}" onclick="fset('step',${k});go(16)">${fget('pass'+k)?'✓ ':''}${v}</button>`).join('')}</div>`:''}</section>
  <div class="dayGrid"><section class="daySection"><div class="title"><h2>心理热点</h2><button class="plain" onclick="openTodayHot()">全部选题 →</button></div>
  <div id="todayTopics" aria-live="polite"></div>
- <small>优先分含近期榜位，内容分只评选题。点击查看原题和依据。</small></section>
+ <small>试拍分只评稿件与原题的联系和平台呈现。点开核对热度与评分依据。</small></section>
  <section class="daySection"><div class="title"><h2>创作记录</h2><button class="plain" onclick="go(9)">看排期 →</button></div>
  ${recent.map(v=>`<button class="dayLink" onclick="filmSelect(${v})"><span><small>${isShort(v)?'抖音':'B 站'} · ${stagesFilm[s['scProd'+v+'_step']]||'选题'}</small>${esc(filmName(v))}</span>→</button>`).join('')}
- <button class="dayLink" onclick="openTodayHot(-1,true)"><span>选题草稿</span><small>${pitchRecords().length} 份　→</small></button>
+ <button class="dayLink" onclick="go(21)"><span>我的选题池</span><small>${pitchRecords().length} 份　→</small></button>
+ <button class="dayLink" onclick="go(22)"><span>作品表现</span><small>${snapshots?'对比近期播放':'添加首条实测'}　→</small></button>
  <button class="dayLink" onclick="showSample=false;go(18)"><span>账号数据</span><small>${snapshots?'已导入 '+snapshots+' 条快照':'待导入'}　→</small></button>
  ${started?'<button class="dayLink" onclick="fset(\'step\',8);go(16)"><span>本片复盘</span><small>填写实际数据　→</small></button>':''}
  ${!recent.length?`<div class="dayTip"><small>本周试一试</small><p>${esc(a.experiment||'先演出一个让人误会的场景，等观众做出判断，再补一条关键信息。')}</p></div>`:''}</section></div></div>`
