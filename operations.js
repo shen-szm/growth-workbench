@@ -132,6 +132,12 @@ function opManual(form){
 function opAnalysis(rows){
  const recent=rows.slice(-3),base=rows.slice(-13,-3),n=rows.length
  if(n<8)return `<h2>还差 ${8-n} 条可比记录</h2><p>已录入 ${n} 条。用较早的至少 5 条做基线，单独观察最近 3 条。尽量选择相似时长、同栏目且自然分发的作品。</p><progress max="8" value="${n}"></progress>`
+ if(rows[n-4].date===recent[0].date)return '<h2>最近 3 条的先后顺序不明确</h2><p>有几条作品的发布时间相同，无法可靠地区分近期和基线。请按实际发布时间补全时分后再比较。</p>'
+ if(n>13&&rows[n-14].date===base[0].date){
+  const start=base[0].date
+  while(base[0]?.date===start)base.shift()
+  if(base.length<5)return '<h2>基线不足</h2><p>较早作品发布时间相同，剔除顺序不明的记录后不足 5 条。</p>'
+ }
  const med=medianRate(base.map(v=>v.views)),now=medianRate(recent.map(v=>v.views)),mad=medianRate(base.map(v=>Math.abs(v.views-med)))
  const chart=base.concat(recent),peak=Math.max(1,...chart.map(v=>v.views))
  const low=med>0&&now<=med*.5&&now<=med-2*mad,high=med>0&&now>=med*2&&now>=med+2*mad
@@ -151,8 +157,10 @@ function opAnalysis(rows){
 function opDelete(index){
  const records=opRecords();if(confirm('删除这条记录？')){records.splice(index,1);if(opsWrite({records}))accountPage()}
 }
-function opList(){
- return opRecords().map((v,index)=>({...v,index})).filter(v=>v.platform===network&&v.period===windowId).sort((a,b)=>a.date.localeCompare(b.date))
+function opList(platform=network,period=windowId){
+ const latest=Date.now()-opHours[period]*3600000
+ // 恢复的旧备份也按北京时间检查观察窗口，未到期的行仍保留在原记录里。
+ return opRecords().map((v,index)=>({...v,index})).filter(v=>v.platform===platform&&v.period===period&&Date.parse(v.date.replace(' ','T')+':00+08:00')<=latest).sort((a,b)=>a.date.localeCompare(b.date))
 }
 function accountPage(){
  const data=opsRead(),count=opChecks.filter((_,j)=>data['c'+network+j]===true).length
@@ -200,7 +208,9 @@ function opBenchmark(rows){
  let first=0
  return rows.map((v,i)=>{
   if(i&&v.date!==rows[i-1].date)first=i
-  const previous=rows.slice(Math.max(0,first-10),first)
+   let start=Math.max(0,first-10)
+   if(start&&rows[start-1].date===rows[start].date)while(start<first&&rows[start-1].date===rows[start].date)start++
+   const previous=rows.slice(start,first)
   const median=previous.length>=5?medianRate(previous.map(r=>r.views)):null
   const mad=median===null?null:medianRate(previous.map(r=>Math.abs(r.views-median)))
   const ratio=median>0?v.views/median:null
@@ -270,48 +280,214 @@ function performancePage(){
  </section>`
  mountCalibration(rows,network,windowId)
 }
-let todayRows=[]
+let todayRows=[],todayChoice='',todayReport=''
+const topicInterests={
+ '情绪日常':/情绪|日常|内心|焦虑|内耗|心事|心情|反刍/,
+ '社交关系':/社交|关系|沟通|人际|恋爱|朋友|对话|消息/,
+ '职场博弈':/职场|打工|上班|工作|实习|同事|面试/,
+ '消费决策':/消费|选择|穿搭|购物|省钱|纠结|买单/,
+ '学习成长':/成长|学习|学生|学校|校园|考试|目标/,
+ '数字生活':/数字|手机|网络|科技|游戏|短视频|人工智能|\bAI\b/i,
+ '认知偏差':/认知|线索|脑补|判断|证据|误解|偏差/
+}
+function dailyProfile(){
+ const a=opsRead(),emblem=avatarType(a),groups=Object.keys(topicInterests)
+ const selected=groups.filter(g=>Array.isArray(a.focusGroups)&&a.focusGroups.includes(g))
+ const positioning=[cast.some(c=>c.bio===a.bio)?'':a.bio,studioMode==='guest'&&a.brand?.startsWith?.('示例栏目')?'':a.brand].filter(Boolean).join(' ')
+ const matches=groups.filter(g=>topicInterests[g].test(positioning))
+ const defaults={cat:['情绪日常','社交关系','消费决策','数字生活'],goose:['职场博弈','情绪日常'],rabbit:['认知偏差','社交关系']}
+ return {emblem,format:a.focusFormat==='bili'?'bili':'dy',chosen:!!selected.length,groups:selected.length?selected:matches.length?matches:defaults[emblem]||groups}
+}
+function chooseDaily(changes){
+ if(!opsWrite(changes)){
+  document.getElementById('briefNotice').textContent='偏好未保存，请检查浏览器存储。'
+  todayHot();return
+ }
+ todayChoice=''
+ todayHot()
+}
+function dailyTopics(profile){
+ const seen=new Set(),played=new Set(),now=Date.now()
+ const key=t=>hotKey(t).replace(/[\s\p{P}]+/gu,'')
+ const records=opRecords()
+ for(const v of records)seen.add(key(v.title))
+ const projects=filmList().concat(Array.from({length:12},(_,i)=>i).filter(hasFilmWork))
+ for(const i of projects){
+  seen.add(key(filmName(i)))
+  try{
+   const snap=JSON.parse(s['scProd'+i+'_topic'])
+   if(snap?.title)seen.add(key(snap.title))
+   if(snap?.format===profile.format&&feedTime(snap.time)&&now-snap.time<7*86400000)played.add(snap.principle||snap.study)
+  }catch{}
+ }
+ const all=topicCandidates().filter(h=>h.refs[0].k!=='local')
+ for(const v of tuned.values())seen.add(key(v.title))
+ const candidates=[]
+ for(const h of all){
+  if(h.relevance<18||h.needsCheck||h.pool||seen.has(key(h.title))||seen.has(key(h.refs[0].title)))continue
+  h.format=profile.format
+  h.scores={dy:topicGrade(h,now,'dy'),bili:topicGrade(h,now,'bili')}
+  h.grade=h.scores[h.format]
+  h.preferred=profile.groups.includes(h.group)
+  h.recent=played.has(h.principle)
+  const r=h.refs[0]
+  h.freshness=r.cached||r.provider==='60s'?0:h.grade.valid?3:r.provider==='archive'?2:1
+  h.delta=h.grade.valid?rankChanges(r).delta:null
+  candidates.push(h)
+ }
+ candidates.sort((a,b)=>Number(b.preferred)-Number(a.preferred)||Number(a.recent)-Number(b.recent)||b.freshness-a.freshness||b.grade.total-a.grade.total||Number(b.delta>0)-Number(a.delta>0)||(a.grade.valid?a.refs[0].rank:Infinity)-(b.grade.valid?b.refs[0].rank:Infinity)||b.refs[0].time-a.refs[0].time||a.title.localeCompare(b.title,'zh-CN'))
+ const result=[]
+ for(const h of candidates){
+  if(result.some(v=>v.principle===h.principle||key(v.title)===key(h.title)||key(v.refs[0].title)===key(h.refs[0].title)))continue
+  result.push(h)
+  if(result.length===3)break
+ }
+ return {result,total:all.length}
+}
+function dailyCue(h,emblem){
+ if(/黑猫|白猫/.test(h.scene))return castLine(h.scene,emblem)
+ const intro={cat:'黑猫先做选择，白猫演出犹豫。',goose:'打工鹅先嘴硬一回。',rabbit:'先让兔子挑出一条线索。'}
+ return (intro[emblem]||'')+h.scene
+}
 function todayHot(){
  const el=document.getElementById('todayTopics')
  if(!el)return
- const seen=new Set()
- todayRows=sortHot(topicCandidates(),'priority').filter(h=>{
-  if(h.refs[0].k==='local'||h.grade.unrated||h.relevance<18||seen.has(h.principle))return false
-  seen.add(h.principle);return true
- }).slice(0,3)
- el.innerHTML=todayRows.length?todayRows.map((h,j)=>topicLine(h,j,true)).join(''):`<p class="noHot">${hotBusy?'正在核对公开榜单…':'暂时没有明确相关的公开标题，可去选题库查看延伸线索或导入标题。'}</p>`
+ const profile=dailyProfile(),short=profile.format==='dy'
+ const reload=document.getElementById('dailyReload')
+ reload.disabled=hotBusy
+ reload.textContent=hotBusy?'刷新中…':'刷新榜单'
+ document.getElementById('briefDate').textContent=new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long',timeZone:'Asia/Shanghai'})
+ document.querySelectorAll('#dailyFormat button').forEach(b=>b.setAttribute('aria-pressed',String(b.value===profile.format)))
+ const {result,total}=dailyTopics(profile)
+ todayRows=result
+ const index=Math.max(0,result.findIndex(v=>v.id===todayChoice)),h=result[index]
+ const feedsNow=Object.keys(mirrors).map(k=>feedData[k]).filter(f=>f&&feedTime(f.time)&&Date.now()-f.time<86400000)
+ const count=feedsNow.reduce((a,v)=>a+v.items.length,0),earlier=earlierTopics().length
+ const stats=count+' 条公开标题 · 补读 '+earlier+' 条日内记录 · '+total+' 条候选 · '+result.length+' 条入选'
+ const summary=document.getElementById('dailyCount')
+ summary.textContent=hotBusy?'正在核对公开来源…':stats+(hotErrors.length?' · 部分未更新':'')
+ const sources=document.getElementById('dailySources'),info=feedSummary()
+ if(sources.dataset.report!==info){sources.innerHTML=info;sources.dataset.report=info}
+ const archive=document.getElementById('dayArchiveLink')
+ archive.hidden=dayArchive?.day!==boardDay()
+ if(!archive.hidden){
+  archive.href=boardCDN+dayArchive.day+'/summary.json'
+  archive.textContent='查看日内汇总 · '+hotWhen(dayArchive.time)+' ↗'
+ }
+ document.getElementById('focusSummary').textContent=(profile.chosen?'自选方向':'按账号定位')+' · '+profile.groups.join('、')
+ document.querySelectorAll('#dailyGroups input').forEach(input=>input.checked=profile.groups.includes(input.value))
+ const exportBtn=document.getElementById('briefExport')
+ exportBtn.disabled=!h||hotBusy
+ const other=document.getElementById('dayOptions')
+ const avatar=studioAvatar(opsRead().tone,profile.emblem)
+ if(!h){
+  todayReport='';todayChoice=''
+  const blank=hotBusy?'正在筛选今天的选题…':!count&&!earlier?'暂时读不到公开榜单':'暂时没有适合的新题'
+  const tip=hotBusy?'正在核对来源时间、账号方向和已拍作品。':!count&&!earlier?'联网后可以重新刷新，也可以从一条公开标题开始。':'已排除弱关联和重复题。可以查看全部线索，或从选题池继续。'
+  el.innerHTML=`<section class="focusFilm"><div><h2>${blank}</h2><p>${tip}</p><div class="row"><button class="primary" onclick="openTodayHot()">发现热点</button><button onclick="go(21)">打开选题池</button></div></div><img class="todayCat" src="${avatar}" alt=""></section>`
+  other.innerHTML='<p class="noHot">'+(hotBusy?'等待公开榜单返回。':'没有更多符合条件的备选。')+'</p>'
+  return
+ }
+ const label=j=>j?'备选 '+j:'今日首选'
+ const movement=v=>Number.isInteger(v.delta)?v.delta===0?' · 持平':' · '+(v.delta>0?'上升 ':'下降 ')+Math.abs(v.delta)+' 位':''
+ const stamp=v=>{
+  const r=v.refs[0]
+  return refLabel(r)+movement(v)+' · '+(r.provider==='60s'?'读取于 ':r.provider==='summary'?'最近见于 ':'')+hotWhen(r.time)
+ }
+ const reason=v=>[v.preferred?'符合关注方向':'延伸方向','原题含「'+v.match+'」',studyFor(v)?'有研究可核对':'需补研究出处',v.recent?'近 7 天做过同原理':''].filter(Boolean).join(' · ')
+ const scores=v=>`<span class="pairScore"><span class="${short?'chosen':''}">抖音 <b>${v.scores.dy.total}</b></span><span class="${short?'':'chosen'}">B 站 <b>${v.scores.bili.total}</b></span></span>`
+ const r=h.refs[0],study=studyFor(h),name=short?'抖音':'B 站'
+ const link=r.link?'<a href="'+esc(r.link).replaceAll('"','&quot;')+'" target="_blank" rel="noopener noreferrer">'+esc(r.title)+' ↗</a>':esc(r.title)
+ const markup=`<section class="focusFilm">
+ <div><div class="briefLead"><strong>${label(index)}</strong><span>${h.group}　/　${esc(h.principle)}</span></div>
+ <h2>${esc(h.title)}</h2>
+ <p>${esc(dailyCue(h,profile.emblem))}</p>
+ <div class="daySource">${esc(stamp(h))}　${link}</div>
+ <div class="row"><button class="primary" onclick="openTodayHot(${index})">看${name}试拍稿 →</button><button onclick="saveDaily(${index})">＋ 加入选题池</button><span class="briefGrades">试拍分 ${scores(h)}</span></div></div>
+ <img class="todayCat" src="${avatar}" alt="">
+ <details id="dayWhy" ontoggle="if(this.open)dailyEvidence()"><summary>为什么选它<span>${esc(reason(h))}</span></summary>
+ <div class="cue"><b>拍法</b><span>${esc(h.action)}</span><b>注意</b><span>${esc(h.limit)}</span>
+ <b>查证</b><span>${study?'<a target="_blank" rel="noopener noreferrer" href="'+study.url+'">'+esc(study.name)+' ↗</a>　'+esc(study.boundary):'目前为创作假设，先找原始研究，避免直接下结论。'}</span>
+ <b>试拍分</b><span>${gradeIntro(h)}。分数检查稿件，不预测流量。</span><b>实测</b><span id="dayEvidence"></span></div></details>
+ </section>`
+ const alts=result.map((v,j)=>j===index?'':`<button class="topicLine" onclick="previewDaily(${j})"><span class="topicInfo"><small>${label(j)}　/　${esc(v.principle)}</small><b>${esc(v.title)}</b><small>${esc(stamp(v))}</small></span>${scores(v)}</button>`).join('')
+ const report=[boardDay()+' 选题简报',stats,'优先平台 · '+name+'　关注方向 · '+profile.groups.join('、'),'试拍分检查原题关联、稿件准备和平台表达。热度不计入分数。',...result.map((v,j)=>{
+  const source=studyFor(v)
+  return ['## '+label(j)+'　'+v.title,stamp(v),v.refs[0].title+' '+v.refs[0].link,reason(v),'抖音 '+v.scores.dy.total+' / B 站 '+v.scores.bili.total,gradeIntro(v),'拍法 · '+dailyCue(v,profile.emblem),'验证 · '+v.action,'注意 · '+v.limit,source?source.name+' '+source.url+'\n'+source.boundary:'待查证，先核对原始研究。'].join('\n')
+ }),'发布后按同平台、同观察时长录入播放和互动数据，再到作品表现核对建单分。'].join('\n\n')
+ const unchanged=todayReport===report&&el.dataset.choice===h.id
+ todayReport=report
+ if(!unchanged){
+  const expanded=document.getElementById('dayWhy')?.open
+  el.innerHTML=markup;el.dataset.choice=h.id
+  if(expanded)document.getElementById('dayWhy').open=true
+  other.innerHTML=alts||'<p class="noHot">今天先看这一条，更多线索在发现热点里。</p>'
+ }
+}
+function previewDaily(j){
+ if(!todayRows[j])return
+ todayChoice=todayRows[j].id
+ todayHot()
+ const el=document.getElementById('todayTopics')
+ el.querySelector('.primary')?.focus({preventScroll:true})
+ if(el.getBoundingClientRect().top<0)el.scrollIntoView({block:'start'})
+}
+function saveDaily(j){
+ const h=todayRows[j]
+ if(!h||!keepPitch(h))return alert('未能保存，请检查本地空间。')
+ const note=document.getElementById('briefNotice')
+ note.innerHTML='已加入「'+esc(h.title)+'」 <button class="plain" onclick="go(21)">去选题池 →</button>'
+ document.getElementById('dayPoolCount').textContent=pitchRecords().length+' 份'
+ todayChoice='';todayHot()
+ note.querySelector('button').focus({preventScroll:true})
 }
 function openTodayHot(j,drafts=false){
- hotRows=todayRows[j]?[todayRows[j]]:[]
+ const chosen=todayRows[j]
+ hotRows=chosen?[chosen]:[]
+ if(chosen)hotTarget=chosen.format
+ else if(tab===19)hotTarget=dailyProfile().format
  hotPick=0;hotSearch='';hotSource='';hotGroup='';savedOnly=drafts;hotOrder='priority'
  go(7)
- if(todayRows[j]&&innerWidth<=760)document.getElementById('pitch')?.scrollIntoView({block:'start'})
+ if(chosen&&hotRows[hotPick]?.id===chosen.id){
+  const plan=document.getElementById('planPreview')
+  if(plan)plan.open=true
+  document.querySelector('.hotList [aria-pressed=true]')?.scrollIntoView({block:'nearest'})
+  if(innerWidth<=760)document.getElementById('pitch')?.scrollIntoView({block:'start'})
+ }
 }
 function todayPage(){
  const i=filmId(),n=filmStage(),a=opsRead()
  const started=hasFilmWork(i)||s.scFilm===i
- const drafts=filmList()
- const recent=drafts.filter(v=>!started||v!==i).slice(0,3)
+ const recent=filmList().filter(v=>!started||v!==i).slice(0,2)
  const snapshots=opRecords().length
- app.innerHTML=`<div class="todayDesk"><div class="title"><h1>今日创作</h1><small>${new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'})}　<button class="plain" onclick="go(6)">创作轴 →</button></small></div>
- <section class="focusFilm"><div>
- <small>${started?(isShort(i)?'抖音':'B 站')+'　/　第 '+(n+1)+' 步 · '+stagesFilm[n]:'猫有心事　/　试拍第一条 · 24 秒'}</small>
- <h2>${started?esc(filmName(i)):'老板只发了「在吗」，我连工位都收拾好了'}</h2>
- <p>${started?tasksFilm[n][1]:'黑猫回了句「在的」。白猫已经打包好了纸箱。先用这份分镜试拍，或从下方选一个新题。'}</p>
- <div class="row"><button class="primary" onclick="${started?'go(16)':'startPilot(false)'}">${started?'继续'+stagesFilm[n]:'打开试拍稿'} →</button><button onclick="openTodayHot()">选一个新题</button></div>
- </div><img class="todayCat" src="mascot-cat.webp" alt="一脸淡定的黑猫和头顶尖叫的白猫">
- ${started?`<div class="daySteps" aria-label="制作步骤">${stagesFilm.map((v,k)=>`<button aria-pressed="${k===n}" onclick="fset('step',${k});go(16)">${fget('pass'+k)?'✓ ':''}${v}</button>`).join('')}</div>`:''}</section>
- <div class="dayGrid"><section class="daySection"><div class="title"><h2>心理热点</h2><button class="plain" onclick="openTodayHot()">全部选题 →</button></div>
- <div id="todayTopics" aria-live="polite"></div>
- <small>试拍分只评稿件与原题的联系和平台呈现。点开核对热度与评分依据。</small></section>
- <section class="daySection"><div class="title"><h2>创作记录</h2><button class="plain" onclick="go(9)">看排期 →</button></div>
+ app.innerHTML=`<div class="todayDesk">
+ <div class="title briefBar"><h1>今日创作 <small id="briefDate"></small></h1><div class="row">
+ <div id="dailyFormat" aria-label="优先发布平台" role="group"><button value="dy" onclick="chooseDaily({focusFormat:this.value})">抖音</button><button value="bili" onclick="chooseDaily({focusFormat:this.value})">B 站</button></div>
+ <button class="plain" onclick="refreshHot()" id="dailyReload">刷新榜单</button></div></div>
+ <div id="briefNotice" role="status"></div><div id="todayTopics" aria-live="polite"></div>
+ <div class="dayGrid"><section class="daySection"><div class="title"><h2>换个题看看</h2><button class="plain" onclick="openTodayHot()">全部热点 →</button></div>
+ <div id="dayOptions"></div>
+ <div class="title briefData"><small id="dailyCount"></small><button class="plain" id="briefExport" onclick="download(boardDay()+' 选题简报.txt',todayReport)">导出简报 ↓</button></div>
+ <details id="briefSettings"><summary>推荐依据与偏好</summary>
+ <p id="focusSummary"></p><fieldset id="dailyGroups"><legend>优先推荐的方向</legend>
+ ${Object.keys(topicInterests).map(g=>'<label><input type="checkbox" value="'+g+'" onchange="chooseDaily({focusGroups:Array.from(document.querySelectorAll(\'#dailyGroups input:checked\'),v=>v.value)})">'+g+'</label>').join('')}</fieldset>
+ <button class="plain" onclick="chooseDaily({focusGroups:[]})">恢复账号默认</button>
+ <p>默认从栏目定位、简介和角色匹配方向。排除已入池、制片单或作品记录里的同名题，以及只有宽泛词的联想。相同问题或原理只留一个。</p>
+ <p>先看关注方向，近期做过的原理靠后。再看有效榜位、归档和日内记录，按所选平台试拍分、榜位变化和时间排序。试拍分只评稿件，不能预测播放量。</p>
+ <div id="dailySources" class="hotFeeds"></div><a id="dayArchiveLink" target="_blank" rel="noopener noreferrer" hidden></a>
+ <p>停留在今日创作或发现热点的前台页面时，约每 15 分钟尝试刷新。关闭后停止个人分析，下次打开补读已有公开记录。按北京时间切换日期。日内记录只显示最近出现的时间，归档序号不代表排名。采样时间按本机时区显示。</p>
+ </details></section>
+ <section class="daySection workRail"><div class="title"><h2>${started?'正在制作':'我的创作'}</h2><button class="plain" onclick="go(6)">创作轴 →</button></div>
+ ${started?`<button class="dayLink resumeTake" onclick="go(16)"><span><small>${isShort(i)?'抖音':'B 站'} · 第 ${n+1} 步 / 共 9 步</small><b>${esc(filmName(i))}</b></span><strong>继续${stagesFilm[n]} →</strong></button>
+ <details><summary>切换制作步骤</summary><div class="daySteps">${stagesFilm.map((v,k)=>`<button aria-pressed="${k===n}" onclick="fset('step',${k});go(16)">${fget('pass'+k)?'✓ ':''}${v}</button>`).join('')}</div></details>`:''}
+ <button class="dayLink" onclick="go(21)"><span>我的选题池</span><small><span id="dayPoolCount">${pitchRecords().length} 份</span>　→</small></button>
+ <button class="dayLink" onclick="go(9)"><span>发布排期</span><small>查看日历　→</small></button>
+ <button class="dayLink" onclick="network=dailyProfile().format==='bili'?1:0;opDuration=0;go(22)"><span>作品表现</span><small>${snapshots?'查看实测':'导入首条实测'}　→</small></button>
+ <button class="dayLink" onclick="network=dailyProfile().format==='bili'?1:0;showSample=false;go(18)"><span>账号体检</span><small>${snapshots?'已录入 '+snapshots+' 条快照':'待导入'}　→</small></button>
+ ${started?'<button class="dayLink" onclick="fset(\'step\',8);go(16)"><span>本片复盘</span><small>填写实际数据　→</small></button>':'<button class="dayLink" onclick="startPilot(false)"><span>试拍「老板只发了在吗」</span><small>24 秒示例　→</small></button>'}
  ${recent.map(v=>`<button class="dayLink" onclick="filmSelect(${v})"><span><small>${isShort(v)?'抖音':'B 站'} · ${stagesFilm[s['scProd'+v+'_step']]||'选题'}</small>${esc(filmName(v))}</span>→</button>`).join('')}
- <button class="dayLink" onclick="go(21)"><span>我的选题池</span><small>${pitchRecords().length} 份　→</small></button>
- <button class="dayLink" onclick="go(22)"><span>作品表现</span><small>${snapshots?'对比近期播放':'添加首条实测'}　→</small></button>
- <button class="dayLink" onclick="showSample=false;go(18)"><span>账号数据</span><small>${snapshots?'已导入 '+snapshots+' 条快照':'待导入'}　→</small></button>
- ${started?'<button class="dayLink" onclick="fset(\'step\',8);go(16)"><span>本片复盘</span><small>填写实际数据　→</small></button>':''}
- ${!recent.length?`<div class="dayTip"><small>本周试一试</small><p>${esc(a.experiment||'先演出一个让人误会的场景，等观众做出判断，再补一条关键信息。')}</p></div>`:''}</section></div></div>`
- if(!hotBusy&&Date.now()>=nextAuto)refreshHot()
+ ${a.experiment?'<div class="dayTip"><small>本周试一试</small><p>'+esc(a.experiment)+'</p></div>':''}</section></div></div>`
+ if(!hotBusy&&Date.now()>=nextAuto)return refreshHot()
  todayHot()
 }
 const catSlogan=document.querySelector('#entry .dialogue').textContent
@@ -333,8 +509,18 @@ function studioAvatar(tone,emblem){
  const colors=classic?classicColors:avatarColors
  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(source.replace(colors[0],colors[tone]||colors[0]))
 }
+let studioRole='cat'
+function castLine(text,role=studioRole){
+ if(role==='cat')return text
+ const actor=role==='goose'?'打工鹅':role==='rabbit'?'小兔':'主角'
+ const inner=role==='rabbit'?'推理中的小兔':'心里的自己'
+ return text.replace('黑猫面对镜头，白猫从头顶探出',actor+'看向镜头，内心话用字幕浮现')
+  .replace('头顶的白猫',inner).replaceAll('黑猫',actor).replaceAll('白猫',inner)
+  .replace(/猫(?=倒好|问我|翻了翻|掏出了|把相册)/g,actor)
+}
 function refreshIdentity(){
  const profile=opsRead()
+ studioRole=avatarType(profile)
  document.querySelector('#identityTitle').textContent=profile.nickname||studioName
  document.querySelector('#identityIcon').src=studioAvatar(profile.tone,avatarType(profile))
  document.title=(profile.nickname||studioName)+' · 心理科普创作台'

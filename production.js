@@ -232,9 +232,9 @@ function filmRates(i){
  const v=m=>s['scM'+i+'_1_'+m]
  return [8,2,6,3,4,7].map(m=>{
   const amount=v(m),views=v(0)
-  if(views===0)return null
+  if(!Number.isSafeInteger(views)||views<=0)return null
   if(m===8||m===2)return validRate(amount)?amount:null
-  return Number.isSafeInteger(views)&&views>0&&Number.isSafeInteger(amount)&&amount>=0&&amount<=views?100*amount/views:null
+  return Number.isSafeInteger(amount)&&amount>=0&&amount<=views?100*amount/views:null
  })
 }
 function videoKey(i){
@@ -256,6 +256,7 @@ function rateSamples(d,exclude){
   const key=videoKey(i)
   if(!key||key===excluded)continue
   const fixed=readForecast(i),title=fixed?.title??s['scProd'+i+'_forecast']
+  if(fixed&&(!feedTime(fixed.time)||Date.now()-fixed.time<72*3600000))continue
   if(typeof title!=='string'||!title.trim()||filmName(i)!==title)continue
   let old
   try{old=fixed||JSON.parse(s['scProd'+i+'_snapshot'])}catch{continue}
@@ -324,7 +325,7 @@ function predictionAudit(){
  const entries=filmList().concat([0,1,2,3,4,5,6,7]).map(i=>[i,readForecast(i)]).filter(([i,d])=>d?.version==='V2.1'&&isShort(i)).sort((a,b)=>a[1].time-b[1].time)
  for(const [i,d] of entries){
   const id=videoKey(i)
-  if(!id||d.title!==filmName(i)){missing++;continue}
+  if(!id||!feedTime(d.time)||Date.now()-d.time<72*3600000||d.title!==filmName(i)){missing++;continue}
   const actual=filmRates(i)
   if(!actual.some(Number.isFinite)){missing++;continue}
   videos.add(id)
@@ -337,7 +338,7 @@ function predictionAudit(){
  const valid=videos.size
  const error=(a,k)=>a.reduce((sum,x)=>sum+x[k],0)/a.length
  return `<details class="audit"><summary>历史参考误差 · V2.1 · ${valid} 条已回填，${missing} 条缺失或排除</summary>
- <p>在第 8 步锁定参考并记录抖音视频链接，再在第 9 步填写 72 小时数据。仅比较锁定时已有同档中位数的样本，每项取同一链接最早的有效记录。标题改动、明确零播放和旧版锁定排除。短链和长链无法自动合并，请统一填视频长链。</p>
+ <p>在第 8 步锁定参考并记录抖音视频链接，再在第 9 步填写 72 小时数据。仅比较锁定时已有同档中位数的样本，每项取同一链接最早的有效记录。锁定不足 72 小时、标题改动、缺播放量、零播放和旧版锁定都排除。短链和长链无法自动合并，请统一填视频长链。</p>
  <div class="rateLine"><b>指标</b><b>验证数</b><b>同档误差</b><b>基准误差</b></div>
  ${rows.map((a,j)=>`<div class="rateLine"><span>${dyLabels[j]}</span><span>${a.length} 条</span><span>${a.length?error(a,0).toFixed(2):'—'}</span><span>${a.length?error(a,1).toFixed(2):'—'}</span></div>`).join('')}
   <small>平均绝对误差，单位为百分点，越小越好。验证数少时请继续积累。该对照检验同档估算是否优于样本基准，不检验平台推荐概率。</small></details>`
@@ -345,7 +346,7 @@ function predictionAudit(){
 
 function pastResults(d,exclude){
  const {samples,all,count}=rateSamples(d,exclude)
- return '<details><summary>72 小时同档参考 · '+count+' 条可用记录</summary><p>仅统计有抖音链接、标题未改且有同版本标题快照的其他作品。每项按链接单独去重，满 5 条同档样本显示中位数和中间一半样本范围。全部样本包含同档作品。</p>'+samples.map((a,j)=>{
+ return '<details><summary>72 小时同档参考 · '+count+' 条可用记录</summary><p>仅统计有抖音链接、标题未改且有同版本标题快照的其他作品。已锁定的记录须满 72 小时，并有正播放量。每项按链接单独去重，满 5 条同档样本显示中位数和中间一半样本范围。全部样本包含同档作品。</p>'+samples.map((a,j)=>{
   a.sort((x,y)=>x-y);all[j].sort((x,y)=>x-y)
   const n=a.length
   const median=v=>(v[Math.floor(v.length/2)]+v[Math.floor((v.length-1)/2)])/2

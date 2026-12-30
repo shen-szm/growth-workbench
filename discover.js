@@ -1,7 +1,59 @@
 // 每个平台半小时只保留最后一次成功采样，手工输入不作为榜单历史。
 const trendKey='psych-trends-v1'
 let trendSamples=[],trendWarning='',trendSync=0,trendStatus=''
-let lastArchiveHour=-1
+let lastArchiveHour=-1,dayArchive=null
+const boardCDN='https://cdn.jsdelivr.net/gh/solarhell/hot-search-crawler@master/data/'
+function boardDay(time=Date.now()){return new Date(time+28800000).toISOString().slice(0,10)}
+async function archiveJSON(path){
+ try{
+  const response=await publicFeed(boardCDN+path)
+  return await response.json()
+ }catch{
+  const response=await publicFeed('https://api.github.com/repos/solarhell/hot-search-crawler/contents/data/'+path)
+  const doc=await response.json()
+  return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(doc.content),c=>c.charCodeAt(0))))
+ }
+}
+async function readDayArchive(){
+ const day=boardDay()
+ if(dayArchive?.day!==day)dayArchive=null
+ if(dayArchive&&Date.now()-dayArchive.read<1800000)return
+ try{
+  const data=await archiveJSON(day+'/summary.json')
+  const time=Date.parse(data.updated_at)
+  if(data.date!==day||data.timezone!=='Asia/Shanghai'||!feedTime(time)||boardDay(time)!==day||day!==boardDay()||time<dayArchive?.time)return
+  const items=[]
+  for(const board of data.boards){
+   const k=board.platform
+   if(!['douyin','weibo'].includes(k)||!Array.isArray(board.items))continue
+   for(const row of board.items.slice(0,500)){
+    const seen=Date.parse(row?.last_seen)
+    if(!feedTime(seen)||boardDay(seen)!==day||!Number.isInteger(row.best_rank)||row.best_rank<1||row.best_rank>20)continue
+    const ref=cleanFeed([row],k,'summary')[0]
+    if(ref)items.push({...ref,k,provider:'summary',time:seen})
+   }
+  }
+  if(items.length)dayArchive={day,time,items,read:Date.now()}
+ }catch{} // 当日报表可能还没生成，保留当日本机已看到的标题。
+}
+function earlierTopics(){
+ const day=boardDay(),refs=new Map()
+ const remember=r=>{
+  const key=r.k+':'+hotKey(r.title),prev=refs.get(key)
+  if(prev?.time>=r.time)return
+  refs.set(key,{...r,link:r.link||prev?.link||''})
+ }
+ if(dayArchive?.day===day)dayArchive.items.forEach(remember)
+ for(const row of trendSamples){
+  if(row.provider!=='solarhell'||!['douyin','weibo'].includes(row.k)||boardDay(row.time)!==day)continue
+  row.titles.forEach((title,j)=>{
+   if(!row.ranks[j])return
+   const ref=cleanFeed([{title}],row.k,'summary')[0]
+   if(ref)remember({...ref,k:row.k,provider:'summary',time:row.time})
+  })
+ }
+ return [...refs.values()].filter(r=>!feedData[r.k]?.items.some(v=>hotKey(v.title)===hotKey(r.title)))
+}
 async function previousBoards(){
  const hour=Math.floor(Date.now()/3600000)
  if(hour===lastArchiveHour)return []
@@ -11,9 +63,7 @@ async function previousBoards(){
  })]
  const batches=await Promise.all(paths.map(async path=>{
   try{
-   const response=await publicFeed('https://api.github.com/repos/solarhell/hot-search-crawler/contents/data/'+path)
-   const doc=await response.json()
-   const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(doc.content),c=>c.charCodeAt(0))))
+   const data=await archiveJSON(path)
    return data.boards.flatMap(board=>{
     const k=board.platform
     if(!board.ok||!['douyin','weibo'].includes(k))return []
@@ -76,7 +126,7 @@ function mountDiscover(){
  el.innerHTML='<b>可比采样</b>　'+['douyin','weibo'].map(k=>{
   const rows=live.filter(v=>v.k===k)
   return feeds[k]+' '+(rows.length?rows.length+' 次 · '+trendTime(rows.at(-1).time):'待采样')
- }).join('　')+'<p><small>读取 <a href="https://github.com/solarhell/hot-search-crawler/tree/main/data" target="_blank" rel="noopener noreferrer">小时快照 ↗</a> 与本机近 7 天的记录，最多保留 144 份。每半小时取同源最后一次采样。无原始名次的归档与手动输入不计算升降。'+trendStatus+trendWarning+'</small></p>'
+ }).join('　')+'<p><small>北京时间 '+boardDay()+' · '+(dayArchive?.day===boardDay()?'<a target="_blank" rel="noopener noreferrer" href="'+boardCDN+dayArchive.day+'/summary.json">当日汇总 ↗</a> 更新于 '+hotWhen(dayArchive.time):'暂无当日汇总，仅使用可读采样')+'。日内记录只标最近一次出现时间，不算当前名次。</small></p><p><small>读取 <a href="https://github.com/solarhell/hot-search-crawler/tree/master/data" target="_blank" rel="noopener noreferrer">小时快照 ↗</a> 与本机近 7 天的记录，最多保留 144 份。每半小时取同源最后一次采样。无原始名次的归档与手动输入不计算升降。'+trendStatus+trendWarning+'</small></p>'
 }
 function rankChanges(ref){
  const subject=hotKey(ref.title)
@@ -233,9 +283,7 @@ function exportPool(){
  download('猫有心事-选题池.csv','\uFEFF'+rows.map(row=>row.map(quote).join(',')).join('\r\n'))
 }
 
-function mountCalibration(rows,platform,period){
- const root=document.getElementById('pitchCalibration')
- if(!root)return
+function calibrationData(rows,platform,period){
  const films=new Map(),names=new Map(),matched=[]
  for(const i of filmList()){
   if(isShort(i)!==(platform===0))continue
@@ -249,12 +297,29 @@ function mountCalibration(rows,platform,period){
  for(const r of opRecords())if(r.platform===platform&&r.period===period)names.set(r.title,(names.get(r.title)||0)+1)
  for(const r of rows){
   const d=films.get(r.title),published=Date.parse(r.date.replace(' ','T')+':00+08:00')
-  if(d&&names.get(r.title)===1&&d.time<published)matched.push({...r,score:d.total})
+  if(d&&names.get(r.title)===1&&d.time<published&&published+opHours[period]*3600000<=Date.now())matched.push({...r,score:d.total})
  }
  const comparable=matched.filter(r=>Number.isFinite(r.ratio))
  const cut=medianRate(comparable.map(r=>r.score))
  const above=comparable.filter(r=>r.score>=cut),below=comparable.filter(r=>r.score<cut)
- const ready=above.length>=3&&below.length>=3
+ return {matched,comparable,cut,above,below,ready:above.length>=3&&below.length>=3}
+}
+function dailyEvidence(){
+ const el=document.getElementById('dayEvidence')
+ if(!el)return
+ const platform=dailyProfile().format==='bili'?1:0
+ const rows=opList(platform,1)
+ const {matched,comparable,above,below,cut,ready}=calibrationData(opBenchmark(rows),platform,1)
+ const detail=ready
+  ?'按建单分 '+cut+' 分分组，较高组 '+above.length+' 条、较低组 '+below.length+' 条。播放量相对各自基线的中位数分别为 '+medianRate(above.map(v=>v.ratio)).toFixed(2)+' 倍、'+medianRate(below.map(v=>v.ratio)).toFixed(2)+' 倍。仅作历史对照。'
+  :!rows.length?'没有实测记录，暂按账号方向和工作台的试拍规则筛选。'
+  :matched.length+' 条匹配建单分，'+comparable.length+' 条有播放基线。高低分组各满 3 条再比较。'
+ el.innerHTML=networks[platform]+' · 72 小时 · 全部片长　'+detail+' <button class="plain" onclick="network='+platform+';windowId=1;opDuration=0;go(22);document.getElementById(\'pitchCalibration\')?.scrollIntoView({block:\'nearest\'})">'+(matched.length?'看评分对照':'查看作品表现')+' →</button>'
+}
+function mountCalibration(rows,platform,period){
+ const root=document.getElementById('pitchCalibration')
+ if(!root)return
+ const {matched,comparable,cut,above,below,ready}=calibrationData(rows,platform,period)
  const medianRatio=a=>medianRate(a.map(r=>r.ratio)).toFixed(2)
  root.innerHTML=`<section class="card">
  <div class="title"><h2>高分题真的表现更好吗？</h2><small>建单评分对照 · P3</small></div>
